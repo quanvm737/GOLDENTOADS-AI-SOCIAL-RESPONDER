@@ -176,6 +176,48 @@ class Store:
             return False
         return self._write("UPDATE admin_knowledge SET active=0 WHERE id=? AND active=1", (number,))
 
+    def overview(self) -> dict:
+        """Số liệu cho màn Tổng quan, tính trên câu từ mạng xã hội (không tính câu gõ thử, mã ASK-)."""
+        from app.insights import keywords
+        rows = [r for r in self.recent(1_000_000) if not str(r["question"]["message_id"]).startswith("ASK-")]
+        actions = Counter(r["answer"]["action"] for r in rows)
+        days: dict[str, Counter] = {}
+        topics: dict[str, Counter] = {}
+        for r in rows:
+            action = r["answer"]["action"]
+            day = str(r["question"]["created_at"])[:10]
+            days.setdefault(day, Counter())[action] += 1
+            topics.setdefault(r["question"].get("topic") or "__unknown__", Counter())[action] += 1
+        timeline = [{"day": d, "total": sum(c.values()), "auto_reply": c["auto_reply"], "escalate": c["escalate"]}
+                    for d, c in sorted(days.items())]
+        topic_list = []
+        for name, c in topics.items():
+            answerable = sum(c.values()) - c["ignore"]
+            topic_list.append({"topic": name, "total": sum(c.values()), "auto_reply": c["auto_reply"],
+                               "ask_clarify": c["ask_clarify"], "escalate": c["escalate"], "ignore": c["ignore"],
+                               "auto_rate": round(c["auto_reply"] / answerable, 3) if answerable else None})
+        topic_list.sort(key=lambda t: (-t["total"], t["topic"]))
+        # Khoảng trống kiến thức: câu bot chuyển người vì thiếu nguồn, gom theo cụm từ phổ biến nhất, mỗi câu chỉ tính một lần
+        lack = ("nguồn không đủ", "không có nguồn còn hiệu lực", "độ tin cậy thấp")
+        pool = [r for r in rows if r["answer"]["action"] == "escalate" and str(r["answer"].get("reason", "")).startswith(lack)]
+        gaps = []
+        while pool and len(gaps) < 6:
+            # bỏ chữ lẻ quá ngắn ("tập", "giờ"): chung chung, không chỉ ra được cần thêm kiến thức gì
+            found = [k for k in keywords([r["question"]["content"] for r in pool], top=6, min_count=3)
+                     if " " in k["text"] or len(k["text"]) >= 4][:1]
+            hit = [r for r in pool if found and found[0]["text"] in r["question"]["content"].lower()]
+            if not hit:
+                break
+            q = hit[0]["question"]
+            gaps.append({"text": found[0]["text"], "count": len(hit),
+                         "example": {k: q.get(k) for k in ("content", "film_id", "message_id", "created_at", "topic")}})
+            pool = [r for r in pool if r not in hit]
+        waiting = self.inbox("pending", 1_000_000)
+        urgent = [i for i in waiting["items"] if i["question"].get("priority") == "high"]
+        return {"total": len(rows), "actions": dict(actions), "timeline": timeline, "topics": topic_list, "gaps": gaps,
+                "attention": {"pending": waiting["counts"]["pending"], "urgent": len(urgent),
+                              "sample": urgent[0]["question"]["content"] if urgent else None}}
+
     def stats(self) -> dict:
         answers = [json.loads(r[0]) for r in self._read("SELECT answer FROM answers")]
         by_reason: dict[str, dict[str, int]] = {}

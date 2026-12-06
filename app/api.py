@@ -136,6 +136,11 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
             raise HTTPException(404, "Câu này chưa được chấm")
         return {"summary": store.review_summary()}
 
+    @app.get("/overview")
+    def overview():
+        """Số liệu cho các biểu đồ ở màn Tổng quan (không tính câu gõ thử)."""
+        return store.overview()
+
     @app.get("/reviews/summary")
     def reviews_summary():
         return store.review_summary()

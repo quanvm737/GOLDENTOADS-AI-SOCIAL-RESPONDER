@@ -174,6 +174,7 @@ Dùng các trường BTC đã phân tích sẵn (`topic`, `sentiment`, `priority
 | `GET` | `/reports/export?format=csv` | Xuất báo cáo CSV hoặc Excel (`format=xlsx`) theo đúng bộ lọc đang chọn |
 | `GET` | `/analytics/evidence/{message_id}` | Xem nội dung các nguồn mà một câu trả lời đã trích |
 | `GET` | `/answers?user=` | Các câu của một người dùng (mã ẩn danh `SOC…`); cùng nhóm lọc `action`, `reason`, `contains` |
+| `GET` | `/overview` | Số liệu cho các biểu đồ ở Tổng quan: tỷ lệ xử lý, theo ngày, tự trả lời theo chủ đề, khoảng trống kiến thức, số câu chờ nhân viên (không tính câu gõ thử) |
 | `GET` | `/insights` | Từ khóa, phim, chủ đề, cảm xúc của các câu đã xử lý (bỏ spam) |
 
 ### Hỏi một câu
@@ -228,6 +229,7 @@ Với `LLM_MODE=real`, mỗi câu cần AI sẽ tốn lượt gọi DeepSeek.
 **Màn quản trị (`/admin`)** có thanh điều hướng bên trái:
 1. **Tổng quan** (một màn duy nhất, các mục bên trái "Thử câu trả lời", "Câu hỏi trực tiếp", "Báo cáo chi tiết" chỉ cuộn tới phần tương ứng):
    - bảng chỉ số (câu đã xử lý, đang chờ, tự trả lời, độ tin cậy trung bình);
+   - dải cảnh báo **cần xử lý ngay** (số câu chờ nhân viên, số câu ưu tiên cao), biểu đồ vòng **tỷ lệ xử lý**, biểu đồ cột **lượng câu hỏi theo ngày**, thanh xếp chồng **tự trả lời theo chủ đề**, và danh sách **khoảng trống kiến thức** (chủ đề khách hỏi nhiều mà bot chưa có nguồn, có nút "Thêm kiến thức"). Các biểu đồ vẽ bằng SVG, không cần thư viện ngoài;
    - thẻ "Người xem đang quan tâm gì": từ khóa, phim, chủ đề, cảm xúc, **mục nào cũng bấm được** để lọc danh sách câu hỏi;
    - đám mây từ khóa (chữ càng lớn càng được nhắc nhiều; bấm một từ để lọc);
    - **Thử câu trả lời**: gửi câu hỏi giả lập, chọn phim, thời điểm hỏi, mã người gửi và nền tảng;

@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| started_at | 2026-12-06T12:56:47 |
-| commit | 8a4d766 |
+| started_at | 2026-12-06T13:10:42 |
+| commit | 78c0309 |
 | runner | engine |
 | testset | eval/testset.mock.json |
 | số ca | 26 |
@@ -11,24 +11,19 @@
 | dữ liệu | data/mock |
 | LLM | mock |
 
-## Kết quả: **26/26 PASS** (100%), 0 FAIL
+## Kết quả: **25/26 PASS** (96%), 1 FAIL
 
 Độ trễ trung bình 0 ms, p95 0 ms; tổng số lượt gọi AI: 13.
 
 | Nhóm | PASS | Tổng | Tỷ lệ |
 |---|---|---|---|
-| mock | 26 | 26 | 100% |
+| mock | 25 | 26 | 96% |
 
-## So sánh với baseline (cùng tập test)
+## Các ca FAIL (1)
 
-| Nhóm | Hệ thống đầy đủ | Baseline (chỉ tìm kiếm từ khóa) |
-|---|---|---|
-| mock | 26/26 | 12/26 |
-| **Tổng** | **26/26** | **12/26** |
-
-## Các ca FAIL (0)
-
-Không có ca nào FAIL.
+| ID | Nhóm | Câu hỏi | Kiểm tra | Expected | Actual |
+|---|---|---|---|---|---|
+| C16 | mock | Phim dài bao nhiêu phút? | action | escalate | ask_clarify |
 
 ## Toàn bộ ca
 
@@ -49,7 +44,7 @@ Không có ca nào FAIL.
 | C13 | mock | Lịch phát tập 3 khi nào? | 2026-10-01T10:00:00 | action=escalate | escalate · | ✅ PASS |
 | C14 | mock | Tập 3 khi nào chiếu vậy? | 2026-10-23T23:00:00 | action=ask_clarify | ask_clarify · | ✅ PASS |
 | C15 | mock | Phim dài bao lâu? | 2026-10-23T23:00:00 | action=auto_reply; sources_include=['FILM002'] | auto_reply · FILM002 | ✅ PASS |
-| C16 | mock | Phim dài bao nhiêu phút? | 2026-10-23T23:00:00 | action=escalate | escalate · | ✅ PASS |
+| C16 | mock | Phim dài bao nhiêu phút? | 2026-10-23T23:00:00 | action=escalate | ask_clarify · | ❌ FAIL |
 | C17 | mock | Có thanh toán bằng ví điện tử không? | 2026-10-23T23:37:07 | action=auto_reply; sources_include=['KN006'] | auto_reply · KN006 | ✅ PASS |
 | C18 | mock | Màn hình cứ xoay vòng, lỗi V502 hả ad? | 2026-10-24T11:22:15 | action=escalate | escalate · | ✅ PASS |
 | C19 | mock | Mình bị trừ tiền hai lần khi đăng ký | 2026-09-29T20:29:26 | action=escalate | escalate · BP002 | ✅ PASS |

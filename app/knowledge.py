@@ -14,6 +14,11 @@ SYNONYMS = {"phi": "gia", "tien": "gia", "ko": "khong", "dk": "dang", "lag": "gi
 STOP = set("""ad oi a ah nha nhe vay the thi la co khong duoc minh ban cho hoi giup voi xem muon
 luc nay do ay mot cac nhung va hay chua gi nao bao nhieu o tren cua len xuong ha lumaplay""".split())
 MIN_SCORE = 0.3
+STATIC_FROM = datetime(2026, 9, 1)      # QA không có cột hiệu lực: áp dụng từ ngày mở bộ dữ liệu
+# topic của câu hỏi (BTC phân tích sẵn) -> topic trong bảng Knowledge
+TOPICS = {"pricing": {"pricing", "subscription"}, "technical_issue": {"technical_support"},
+          "episode_availability": {"technical_support"}, "complaint": {"customer_service_policy"}}
+POLICY_GROUPS = {"payment": "public_privacy"}
 
 
 def norm(text: str) -> str:
@@ -39,11 +44,62 @@ def vn_time(value: datetime) -> str:
     return value.strftime("%H:%M ngày %d/%m/%Y")
 
 
+def weekday(value: datetime) -> str:
+    day = value.weekday()
+    names = ("Hai (thứ 2)", "Ba (thứ 3)", "Tư (thứ 4)", "Năm (thứ 5)", "Sáu (thứ 6)", "Bảy (thứ 7)")
+    return "Chủ nhật" if day == 6 else f"thứ {names[day]}"
+
+
+def without_hindsight(text: str) -> str:
+    """Bỏ câu báo trước việc nguồn sẽ hết hiệu lực: lúc hỏi chưa ai biết điều đó."""
+    return " ".join(x for x in re.split(r"(?<=\.)\s+", text) if "hết hiệu lực" not in x)
+
+
 def _read(path: Path) -> list[dict]:
     if not path.exists():            # bảng chưa được cấp: coi như không có nguồn
         return []
     with path.open(encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
+
+
+def _entry(code, table, film_id, category, title, words, text, valid_from, valid_to, part="") -> dict:
+    return {"code": code, "table": table, "film_id": film_id, "category": category, "title": tokens(title),
+            "words": tokens(words), "text": text, "part": part, "valid_from": valid_from, "valid_to": valid_to}
+
+
+def _knowledge(path: Path):
+    for r in _read(path):
+        title, part, body = r["title"], r.get("sub_title") or "", r["content"]
+        yield _entry(r.get("source_id") or r["knowledge_id"], "Knowledge", r.get("film_id") or None,
+                     r.get("topic") or r.get("category") or "", title, f"{title} {part} {body}",
+                     f"{title} — {part}: {body}" if part else body,
+                     when(r.get("valid_from")), when(r.get("valid_to")), part)
+
+
+def _qa(path: Path):
+    for r in _read(path):
+        if "Câu hỏi" in r:                      # bảng thật: không có phim và không có hiệu lực
+            question, answer = r["Câu hỏi"], r["Trả lời"]
+            # Dòng tiêu đề mục thì không có đáp. Dòng có ngày cụ thể phụ thuộc thời điểm mà QA
+            # không ghi hiệu lực, nên chỉ dùng bản có phiên bản trong Knowledge/Schedule_History.
+            if not question or not answer or re.search(r"\d{1,2}/\d{1,2}", f"{question} {answer}"):
+                continue
+            code, film_id, start, end = f"QA-{r['STT']}", None, STATIC_FROM, None
+        else:
+            question, answer = r["question"], r["answer"]
+            code, film_id = r["qa_id"], r.get("film_id") or None
+            start, end = when(r.get("valid_from")), when(r.get("valid_to"))
+        yield _entry(code, "QA", film_id, "", question, f"{question} {answer}",
+                     f"Hỏi: {question} Đáp: {answer}", start, end)
+
+
+def _schedule_row(r: dict, numbers: dict) -> dict:
+    episode = r.get("episode_no") or numbers.get(r.get("episode_id")) or r["episode_id"].rsplit("-", 1)[-1]
+    return {**r, "episode_no": int(episode), "air_at": r.get("air_at") or r["scheduled_release_at"]}
+
+
+def valid(start: datetime | None, end: datetime | None, at: datetime) -> bool:
+    return not (start and start > at) and not (end and at >= end)
 
 
 class KnowledgeBase:
@@ -63,20 +119,10 @@ class KnowledgeBase:
         if not (d / "films.csv").exists():
             raise FileNotFoundError(f"Không thấy {d / 'films.csv'}")
         films = {r["film_id"]: r for r in _read(d / "films.csv")}
-        entries = []
-        for table, file, key, title, body in (
-            ("Knowledge", "knowledge.csv", "knowledge_id", "title", "content"),
-            ("QA", "qa.csv", "qa_id", "question", "answer"),
-        ):
-            for r in _read(d / file):
-                entries.append({
-                    "code": r[key], "table": table, "film_id": r.get("film_id") or None,
-                    "category": r.get("category") or "", "title": tokens(r[title]),
-                    "words": tokens(f"{r[title]} {r[body]}"),
-                    "text": r[body] if table == "Knowledge" else f"Hỏi: {r[title]}. Đáp: {r[body]}",
-                    "valid_from": when(r.get("valid_from")), "valid_to": when(r.get("valid_to")),
-                })
-        kb = cls(films, _read(d / "schedule_history.csv"), entries, _read(d / "brand_policy.csv"))
+        entries = [*_knowledge(d / "knowledge.csv"), *_qa(d / "qa.csv")]
+        numbers = {r["episode_id"]: r["episode_number"] for r in _read(d / "episodes.csv") if r.get("episode_number")}
+        schedules = [_schedule_row(r, numbers) for r in _read(d / "schedule_history.csv")]
+        kb = cls(films, schedules, entries, _read(d / "brand_policy.csv"))
         kb.name = d.name
         return kb
 
@@ -124,7 +170,9 @@ class KnowledgeBase:
         for r in self.schedules:
             if r["film_id"] != film_id or when(r["announced_at"]) > at:
                 continue
-            ep = int(r["episode_no"])
+            if not valid(when(r.get("valid_from")), when(r.get("valid_to")), at):
+                continue
+            ep = r["episode_no"]
             if episode_no is not None and ep != episode_no:
                 continue
             if ep not in latest or when(r["announced_at"]) > when(latest[ep]["announced_at"]):
@@ -133,13 +181,25 @@ class KnowledgeBase:
         for ep, r in sorted(latest.items()):
             air = when(r["air_at"])
             state = "đã tới giờ phát" if air <= at else "chưa tới giờ phát"
+            note = "" if r.get("valid_to") else r.get("note", "")   # dòng sau này bị thay: ghi chú viết về sau
             out.append(Source(
                 code=r["schedule_id"], table="Schedule_History", valid_from=when(r["announced_at"]),
-                text=f"Tập {ep} của {self.title(film_id)} phát lúc {vn_time(air)} ({state} tại lúc hỏi). {r.get('note', '')}".strip(),
+                text=f"Tập {ep} của {self.title(film_id)} phát lúc {vn_time(air)}, {weekday(air)} ({state} tại lúc hỏi). {note}".strip(),
             ))
+        if out and episode_no is not None:
+            out += self._episode_notes(film_id, episode_no, at)
         return out
 
-    def search(self, query: str, film_id: str | None, at: datetime, k: int = 4,
+    def _episode_notes(self, film_id: str, episode_no: int, at: datetime) -> list[Source]:
+        """Dòng Knowledge cùng tập còn hiệu lực, để trích được cả mã KB."""
+        wanted = re.compile(rf"tap {episode_no}\b")
+        return [Source(code=e["code"], table=e["table"], text=without_hindsight(e["text"]),
+                       valid_from=e["valid_from"], valid_to=e["valid_to"])
+                for e in self.entries
+                if e["film_id"] == film_id and e["category"] == "release_schedule"
+                and wanted.match(norm(e["part"])) and valid(e["valid_from"], e["valid_to"], at)]
+
+    def search(self, query: str, film_id: str | None, at: datetime, k: int = 5,
                topic: str | None = None) -> list[Source]:
         asked = tokens(query)
         packages, wanted_codes = asked & PACKAGES, codes(asked)
@@ -147,7 +207,7 @@ class KnowledgeBase:
         total = sum(weight.values()) or 1.0
         found = []
         for e in self.entries:
-            if e["valid_from"] and e["valid_from"] > at or e["valid_to"] and at >= e["valid_to"]:
+            if not valid(e["valid_from"], e["valid_to"], at):
                 continue
             if e["film_id"] and e["film_id"] != film_id:
                 continue
@@ -158,11 +218,12 @@ class KnowledgeBase:
                 continue
             hit = asked & e["words"]
             score = sum(weight[w] for w in hit) / total
-            if e["title"]:
+            if e["title"] and not (e["film_id"] and e["part"]):     # tên phim không đủ để coi là khớp
                 score = max(score, len(asked & e["title"]) / len(e["title"]))
-            if topic and topic == e["category"]:
+            if topic and (topic == e["category"] or e["category"] in TOPICS.get(topic, ())):
                 if topic == "pricing" and not packages:
-                    score = max(score, 0.6)      # hỏi bảng giá chung
+                    if named or e["category"] == "pricing":
+                        score = max(score, 0.6)  # hỏi bảng giá chung
                 elif hit:
                     score += 0.3
             if score >= MIN_SCORE:
@@ -176,6 +237,7 @@ class KnowledgeBase:
 
     def policy(self, topic: str) -> Source | None:
         for r in self.policy_rows:
-            if r["topic"] == topic:
+            group = r.get("policy_group") or r.get("topic")
+            if group in (topic, POLICY_GROUPS.get(topic)):
                 return Source(code=r["policy_id"], table="Brand_Policy", text=r["rule"])
         return None

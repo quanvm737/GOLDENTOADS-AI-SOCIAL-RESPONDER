@@ -56,11 +56,11 @@ const SAMPLES = [
   ["Thời lượng","Phim này dài bao nhiêu phút?","FILM002","2026-10-23T23:00:00",""],
   ["Gói xem phim","Gói FREE có xem được phim này ko?","FILM002","2026-10-23T23:00:00",""],
   ["Giá hiện tại","Gói CINE giá bao nhiêu vậy ad?","","2026-10-23T23:00:00",""],
-  ["Giá lúc trước","Gói CINE giá bao nhiêu vậy ad?","","2026-09-15T10:00:00",""],
-  ["Hỏi nối tiếp","Tập đó khi nào chiếu?","FILM010","2026-10-23T23:00:00","Trước đó: Cho hỏi tập 4"],
-  ["Trước khi dời lịch","Lịch phát tập 3 khi nào?","FILM010","2026-10-20T10:00:00",""],
-  ["Sau khi dời lịch","Lịch phát tập 3 khi nào?","FILM010","2026-10-23T23:00:00",""],
-  ["Hết hiệu lực","Mã THU20 còn dùng được không?","","2026-10-23T23:00:00",""],
+  ["Hỏi nối tiếp","Tập đó khi nào chiếu?","FILM001","2026-10-08T10:00:00","Trước đó: Cho hỏi Frost & Glow tập 3"],
+  ["Trước khi dời lịch","Lịch phát tập 3 khi nào?","FILM001","2026-10-05T10:00:00",""],
+  ["Sau khi dời lịch","Lịch phát tập 3 khi nào?","FILM001","2026-10-07T10:00:00",""],
+  ["Mã còn hạn","Mã THU20 còn dùng được không?","","2026-09-20T10:00:00",""],
+  ["Mã hết hạn","Mã THU20 còn dùng được không?","","2026-10-23T23:00:00",""],
   ["Thiếu phim","Tập 3 khi nào chiếu vậy?","","2026-10-23T23:00:00",""],
   ["Nhạy cảm","Mình bị trừ tiền hai lần","","2026-10-23T23:00:00",""]];
 for(const [name,c,f,t,h] of SAMPLES){ const b=el("button",name,"sample"); b.onclick=()=>{$("content").value=c;$("film").value=f;$("at").value=t;$("history").value=h;$("send").click()}; $("samples").append(b) }

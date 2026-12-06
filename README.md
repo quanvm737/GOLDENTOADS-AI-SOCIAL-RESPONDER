@@ -2,9 +2,15 @@
 
 Trả lời khán giả bằng thông tin có hiệu lực **tại thời điểm họ hỏi**, trích mã nguồn đã dùng; thiếu bằng chứng thì hỏi lại hoặc chuyển người.
 
-> Bộ dữ liệu tra cứu trong `data/mock/` là **dữ liệu mô phỏng**, tên cột là phỏng đoán.
+> `data/mock/` là **dữ liệu tự bịa** để chạy thử khi chưa có file của ban tổ chức.
 
 ## Dữ liệu tra cứu
+Nạp file Excel của ban tổ chức (không chạy macro), rồi đặt `DATA_DIR=data/real` trong `.env`:
+```
+.venv\Scripts\python -m app.import_xlsx "data\raw\<file>.xlsm" data\real
+```
+Quy tắc chọn nguồn: chỉ lấy dòng `Knowledge`/`Schedule_History` còn hiệu lực tại thời điểm hỏi. Bảng `QA` không có cột hiệu lực nên dòng QA có ghi ngày cụ thể không được dùng.
+
 Đặt `DATA_DIR` trong `.env`. Mỗi bảng là một file CSV (UTF-8): `films.csv` (bắt buộc), `episodes.csv`, `schedule_history.csv`, `knowledge.csv`, `qa.csv`, `brand_policy.csv`. Bảng nào thiếu thì câu hỏi cần bảng đó được chuyển nhân viên, không đoán.
 Dữ liệu của ban tổ chức để trong `data/real/` và không đưa lên Git.
 

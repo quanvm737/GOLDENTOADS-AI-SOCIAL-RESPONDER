@@ -66,3 +66,63 @@ def test_recent_filters_by_action_and_reason(tmp_path):
 def test_recent_filters_by_word(tmp_path):
     s = fill(tmp_path)
     assert [r["question"]["content"] for r in s.recent(50, contains="Q3")] == ["q3"]
+
+
+def test_analytics_deduplicates_and_preserves_unknown_labels(tmp_path):
+    from app.store import filter_report, summarize_report
+    s = Store(tmp_path / 'report.db')
+    first = event('E1', 'M1')
+    first['payload'].update(film_id='F1', platform='web', topic='pricing', content='tập 3')
+    second = {**first, 'event_id': 'E2'}
+    s.save_event(first)
+    s.save_event(second)
+    s.save_event(event('E3', 'M2'))
+    q = Question.from_event(first)
+    s.save_answer(q, Answer(message_id='M1', action='auto_reply', confidence=.8, latency_ms=100))
+    rows = s.analytics_rows()
+    assert len(rows) == 2
+    summary = summarize_report(rows)
+    assert (summary['total'], summary['events'], summary['retry_events'], summary['waiting']) == (2, 3, 1, 1)
+    filtered = filter_report(rows, {'film_id':'F1', 'episode':'3', 'start':'2026-10-23T03:00:00Z', 'end':'2026-10-23T10:00:00'})
+    assert len(filtered) == 1 and filtered[0]['intent'] == ''
+    assert filtered[0]['episode_origin'] == 'text'
+    assert summarize_report(filtered)['auto_reply_pct'] == 100
+    assert filter_report(rows, {'platform':'__unknown__'})[0]['message_id'] == 'M2'
+
+
+def test_report_keywords_follow_filters_and_exclude_spam(tmp_path):
+    from app.store import filter_report, summarize_report
+    s = Store(tmp_path / 'words.db')
+    for i in range(4):
+        e = event('E'+str(i), 'M'+str(i))
+        e['payload'].update(content='gia hạn', film_id='F1' if i < 3 else 'F2')
+        s.save_event(e)
+        s.save_event({**e, 'event_id':'retry'+str(i)})
+    e = event('SPAM', 'SPAM')
+    e['payload'].update(content='khuyến mãi khuyến mãi khuyến mãi', spam=True)
+    s.save_event(e)
+    rows = s.analytics_rows()
+    words = summarize_report(rows)['keywords']
+    assert words == [{'text':'gia hạn','count':4}]
+    assert summarize_report(filter_report(rows,{'film_id':'F1'}))['keywords'] == [{'text':'gia hạn','count':3}]
+    assert summarize_report(filter_report(rows,{'film_id':'F2'}))['keywords'] == []
+
+
+def test_keyword_bubbles_group_by_input_topic():
+    from app.store import summarize_report
+    rows = []
+    for topic, content in [('pricing','gia hạn'),('pricing','gia hạn'),('technical_issue','lỗi v502'),('spam','quảng cáo')]:
+        rows.append({'question':{'content':content},'answer':None,'topic':topic,'action':'pending','status':'waiting','event_count':1})
+    groups = summarize_report(rows)['keyword_groups']
+    assert len(groups) == 2 and groups[0]['topic'] == 'pricing'
+    assert groups[0]['comments'] == 2 and groups[0]['words'] == [{'text':'gia hạn','count':2}]
+    assert groups[1]['topic'] == 'technical_issue'
+
+
+def test_recent_filters_by_sender(tmp_path):
+    s = Store(tmp_path / "u.db")
+    for mid, user in (("U1", "SOC1"), ("U2", "SOC2"), ("U3", "SOC1")):
+        s.save_answer(Question(message_id=mid, content=f"c{mid}", created_at="2026-10-23 10:00:00", user_id=user, platform="tiktok"),
+                      Answer(message_id=mid, action="auto_reply"))
+    assert sorted(r["question"]["message_id"] for r in s.recent(50, user="SOC1")) == ["U1", "U3"]
+    assert s.recent(50, user="SOC9") == []

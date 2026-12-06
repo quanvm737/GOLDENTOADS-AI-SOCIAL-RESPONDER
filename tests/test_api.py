@@ -52,8 +52,9 @@ def test_pending_work_processed_on_start(tmp_path):
 
 def test_two_screens_served(tmp_path):
     with client(tmp_path) as c:
-        assert "Hỗ trợ khán giả" in c.get("/").text
-        assert "Người xem đang quan tâm gì" in c.get("/admin").text
+        page = c.get("/").text
+        assert "LumaPlay" in page and "/ask" in page
+        assert 'id="report-filter"' in c.get("/admin").text
 
 
 def test_answers_can_be_filtered(tmp_path):
@@ -73,3 +74,45 @@ def test_insights_endpoint(tmp_path):
         assert d["total"] == 3 and d["films"][0]["film_id"] == "F1"
         assert d["words"][0]["count"] == 3
         assert len(c.get("/answers?contains=gia hạn").json()) == 3 and c.get("/answers?contains=xyz").json() == []
+
+
+def test_filtered_analytics_exports_and_evidence(tmp_path):
+    import csv
+    import io
+    from openpyxl import load_workbook
+    from app.models import Question
+    from types import SimpleNamespace
+    s = Store(tmp_path / 'analytics.db')
+    q = Question(message_id='A1', content='=SUM(1,2)', film_id='F1', created_at='2026-10-23T10:00:00', platform='web')
+    s.save_answer(q, Answer(message_id='A1', action='auto_reply', answer='Đáp án', sources=['KB1','MISSING'], confidence=.9, latency_ms=42))
+    s.save_answer(q.model_copy(update={'message_id':'A2','film_id':'F2'}), Answer(message_id='A2', action='ignore'))
+    (tmp_path/'knowledge.csv').write_text('source_id,content,valid_from,valid_to\nKB1,Fact,2026-01-01,2026-10-01\n',encoding='utf-8')
+    engine = FakeEngine()
+    engine.kb = SimpleNamespace(data_dir=str(tmp_path), set_admin=lambda rows: None)
+    c = TestClient(create_app(engine,s,False))
+    result = c.get('/analytics?film_id=F1').json()
+    assert result['summary']['total'] == 1 and result['rows'][0]['message_id'] == 'A1'
+    assert c.get('/analytics?start=bad').status_code == 422
+    assert c.get('/analytics?start=2026-11-01&end=2026-10-01').status_code == 422
+    content = c.get('/reports/export?film_id=F1&format=csv').content.decode('utf-8-sig')
+    rows = list(csv.reader(io.StringIO(content)))
+    assert 'exported_at' in rows[0][0] and len(rows)==3
+    assert rows[2][2].startswith("'=")
+    book = load_workbook(io.BytesIO(c.get('/reports/export?film_id=F1&format=xlsx').content))
+    assert book['Responses'].max_row == 2 and book['Responses']['C2'].data_type != 'f'
+    assert book['Report info']['A1'].value == 'exported_at'
+    evidence = c.get('/analytics/evidence/A1').json()
+    assert evidence['snapshot'] is False
+    assert evidence['evidence'][0]['records'][0]['time_eligible'] is False
+    assert evidence['evidence'][1]['found'] is False
+    assert c.get('/analytics?film_id=missing').json()['summary']['total'] == 0
+
+
+def test_answers_can_be_filtered_by_sender(tmp_path):
+    store = Store(tmp_path / "s.db")
+    from app.models import Question
+    for mid, user in (("S1", "SOC1"), ("S2", "SOC2")):
+        store.save_answer(Question(message_id=mid, content="hi", created_at="2026-10-23 10:00:00", user_id=user),
+                          Answer(message_id=mid, action="auto_reply"))
+    with client(tmp_path, store) as c:
+        assert [r["question"]["message_id"] for r in c.get("/answers?user=SOC2").json()] == ["S2"]

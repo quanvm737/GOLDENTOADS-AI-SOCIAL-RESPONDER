@@ -36,9 +36,13 @@ class LLMClient:
 
 
 class MockLLM:
-    """Không gọi mạng: trả nguyên văn nguồn đầu tiên."""
+    """Không gọi mạng: chọn phương án đầu mỗi phần, hoặc sao nguồn cho bản nháp."""
 
     def chat(self, system: str, user: str, json_mode: bool = False, max_tokens: int = 300) -> str:
+        if user.startswith("{"):
+            parts = json.loads(user)["parts"]
+            choices = [part["options"][0]["id"] for part in parts if part["options"]]
+            return json.dumps({"sufficient": len(choices) == len(parts), "choices": choices})
         m = re.search(r"^SOURCE \[([^\]]+)\] (.*)$", user, re.M)
         if not m:
             return json.dumps({"sufficient": False, "answer": "", "used": []})

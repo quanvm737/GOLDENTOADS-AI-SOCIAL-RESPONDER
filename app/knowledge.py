@@ -36,6 +36,29 @@ def codes(words: set[str]) -> set[str]:
     return {w for w in words if re.fullmatch(r"[a-z]+\d+", w)}
 
 
+def question_parts(query: str) -> list[str]:
+    """Tách câu hỏi khi các vế có những nhu cầu thông tin khác nhau."""
+    parts = [part.strip() for part in re.split(r"\b(?:và|va)\b|[;?]", query, flags=re.I) if tokens(part)]
+    kinds = []
+    for part in parts:
+        text = norm(part)
+        if codes(tokens(part)):
+            kinds.append("code")
+        elif re.search(r"\b(gia|phi|quyen loi)\b", text):
+            kinds.append("plan")
+        elif re.search(r"\b(lich (phat|chieu)|tap \d+|thoi luong|dai bao lau)\b", text):
+            kinds.append("film")
+        elif re.search(r"\b(tai cham|giat|lag|loi phat)\b", text):
+            kinds.append("playback")
+        elif re.search(r"\bthanh toan\b", text):
+            kinds.append("payment")
+        else:
+            kinds.append(None)
+    if len(parts) > 1 and all(kinds) and len(set(kinds)) > 1:
+        return parts
+    return [query]
+
+
 def when(value: str | None) -> datetime | None:
     return datetime.fromisoformat(value) if value else None
 
@@ -106,12 +129,33 @@ class KnowledgeBase:
     def __init__(self, films, schedules, entries, policies):
         self.films = films
         self.schedules = schedules
-        self.entries = entries
+        self.base_entries = entries          # từ file của BTC, không bao giờ bị sửa
         self.policy_rows = policies
-        self.df: dict[str, int] = {}
+        self.data_dir = ""
+        self._use(entries)
+
+    def _use(self, entries) -> None:
+        df: dict[str, int] = {}
         for e in entries:
             for w in e["words"]:
-                self.df[w] = self.df.get(w, 0) + 1
+                df[w] = df.get(w, 0) + 1
+        self.df, self.entries = df, entries
+
+    def set_admin(self, rows: list[dict]) -> None:
+        """Gộp kiến thức do admin thêm vào bản gốc. Gọi lại với danh sách mới là thay hẳn lớp admin.
+        Dòng có `replaces` làm nguồn cũ hết hiệu lực đúng lúc dòng mới bắt đầu; trước đó nguồn cũ vẫn đúng."""
+        entries = [dict(e) for e in self.base_entries]
+        by_code = {e["code"]: e for e in entries}
+        for r in rows:
+            start, end = when(r.get("valid_from")), when(r.get("valid_to"))
+            old = by_code.get(r.get("replaces") or "")
+            if old and start and (old["valid_to"] is None or old["valid_to"] > start):
+                old["valid_to"] = start
+            e = _entry(r["code"], "Admin", r.get("film_id") or None, r.get("topic") or "", r["title"],
+                       f"{r['title']} {r['content']}", f"Hỏi: {r['title']}. Đáp: {r['content']}", start, end)
+            entries.append(e)
+            by_code[e["code"]] = e
+        self._use(entries)
 
     @classmethod
     def load(cls, data_dir) -> "KnowledgeBase":
@@ -124,6 +168,7 @@ class KnowledgeBase:
         schedules = [_schedule_row(r, numbers) for r in _read(d / "schedule_history.csv")]
         kb = cls(films, schedules, entries, _read(d / "brand_policy.csv"))
         kb.name = d.name
+        kb.data_dir = str(d)
         return kb
 
     def find_film(self, film_id: str | None, text: str) -> str | None:
@@ -201,7 +246,20 @@ class KnowledgeBase:
 
     def search(self, query: str, film_id: str | None, at: datetime, k: int = 5,
                topic: str | None = None) -> list[Source]:
-        asked = tokens(query)
+        parts = question_parts(query)
+        if len(parts) == 1:
+            return self._search_words(tokens(query), film_id, at, k, topic)
+        ranked = [self._search_words(tokens(part), film_id, at, k, topic) for part in parts]
+        merged: dict[str, Source] = {}
+        for rank in range(max(map(len, ranked))):
+            for sources in ranked:
+                if rank < len(sources):
+                    source = sources[rank]
+                    merged.setdefault(source.code, source)
+        return list(merged.values())[:k]
+
+    def _search_words(self, asked: set[str], film_id: str | None, at: datetime,
+                      k: int, topic: str | None) -> list[Source]:
         packages, wanted_codes = asked & PACKAGES, codes(asked)
         weight = {w: math.log(1 + (len(self.entries) + 1) / (1 + self.df.get(w, 0))) for w in asked}
         total = sum(weight.values()) or 1.0
@@ -226,6 +284,9 @@ class KnowledgeBase:
                         score = max(score, 0.6)  # hỏi bảng giá chung
                 elif hit:
                     score += 0.3
+            if wanted_codes:
+                # The validity, film and exact-code filters already accepted this source.
+                score = max(score, 0.5)
             if score >= MIN_SCORE:
                 text = e["text"]
                 if e["valid_to"]:

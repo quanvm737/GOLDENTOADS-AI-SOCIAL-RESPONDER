@@ -1,0 +1,681 @@
+[
+  {
+    "id": "REAL-PLAN-FREE-1",
+    "content": "Gói FREE giá bao nhiêu?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0002"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0002; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PLAN-FREE-2",
+    "content": "Quyền lợi gói FREE gồm những gì?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0002"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0002; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PLAN-FREE-3",
+    "content": "Cho mình thông tin gói FREE.",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0002"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0002; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PLAN-CINE-1",
+    "content": "Gói CINE giá bao nhiêu?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0003"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0003; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PLAN-CINE-2",
+    "content": "Quyền lợi gói CINE gồm những gì?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0003"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0003; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PLAN-CINE-3",
+    "content": "Cho mình thông tin gói CINE.",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0003"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0003; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PLAN-PLUS-1",
+    "content": "Gói PLUS giá bao nhiêu?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0004"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0004; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PLAN-PLUS-2",
+    "content": "Quyền lợi gói PLUS gồm những gì?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0004"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0004; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PLAN-PLUS-3",
+    "content": "Cho mình thông tin gói PLUS.",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0004"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0004; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PLAN-PREMIUM-1",
+    "content": "Gói PREMIUM giá bao nhiêu?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0005"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0005; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PLAN-PREMIUM-2",
+    "content": "Quyền lợi gói PREMIUM gồm những gì?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0005"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0005; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PLAN-PREMIUM-3",
+    "content": "Cho mình thông tin gói PREMIUM.",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0005"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0005; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PROMO-ACTIVE-1",
+    "content": "Mã THU20 còn hiệu lực không?",
+    "film_id": null,
+    "created_at": "2026-09-20 12:00:00",
+    "relevant_sources": [
+      "KB0007"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0007; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PROMO-ACTIVE-2",
+    "content": "Ưu đãi THU20 áp dụng thế nào?",
+    "film_id": null,
+    "created_at": "2026-09-20 12:00:00",
+    "relevant_sources": [
+      "KB0007"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0007; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PROMO-ACTIVE-3",
+    "content": "THU20 có giảm giá gói PLUS không?",
+    "film_id": null,
+    "created_at": "2026-09-20 12:00:00",
+    "relevant_sources": [
+      "KB0007"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0007; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PROMO-ACTIVE-4",
+    "content": "Cho hỏi mã THU20 hiện giờ ra sao?",
+    "film_id": null,
+    "created_at": "2026-09-20 12:00:00",
+    "relevant_sources": [
+      "KB0007"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0007; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PROMO-EXPIRED-1",
+    "content": "Mã THU20 còn hiệu lực không?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0008"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0008; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PROMO-EXPIRED-2",
+    "content": "Ưu đãi THU20 áp dụng thế nào?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0008"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0008; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PROMO-EXPIRED-3",
+    "content": "THU20 có giảm giá gói PLUS không?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0008"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0008; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PROMO-EXPIRED-4",
+    "content": "Cho hỏi mã THU20 hiện giờ ra sao?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0008"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0008; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-SCHEDULE-BEFORE-1",
+    "content": "Frost & Glow tập 3 khi nào chiếu?",
+    "film_id": "FILM001",
+    "created_at": "2026-10-05 12:00:00",
+    "relevant_sources": [
+      "SCH0003",
+      "KB0068"
+    ],
+    "retrieval_mode": "schedule",
+    "ground_truth_method": "Read data/real/schedule_history.csv: announced_at <= created_at and valid_from <= created_at < valid_to (blank valid_to is open), then latest announcement per episode; companion source IDs are the matching valid rows in data/real/knowledge.csv.",
+    "episode_no": 3
+  },
+  {
+    "id": "REAL-SCHEDULE-BEFORE-2",
+    "content": "Lịch phát tập 3 của Frost & Glow lúc nào?",
+    "film_id": "FILM001",
+    "created_at": "2026-10-05 12:00:00",
+    "relevant_sources": [
+      "SCH0003",
+      "KB0068"
+    ],
+    "retrieval_mode": "schedule",
+    "ground_truth_method": "Read data/real/schedule_history.csv: announced_at <= created_at and valid_from <= created_at < valid_to (blank valid_to is open), then latest announcement per episode; companion source IDs are the matching valid rows in data/real/knowledge.csv.",
+    "episode_no": 3
+  },
+  {
+    "id": "REAL-SCHEDULE-AFTER-1",
+    "content": "Frost & Glow tập 3 khi nào chiếu?",
+    "film_id": "FILM001",
+    "created_at": "2026-10-07 12:00:00",
+    "relevant_sources": [
+      "SCH0004",
+      "KB0069"
+    ],
+    "retrieval_mode": "schedule",
+    "ground_truth_method": "Read data/real/schedule_history.csv: announced_at <= created_at and valid_from <= created_at < valid_to (blank valid_to is open), then latest announcement per episode; companion source IDs are the matching valid rows in data/real/knowledge.csv.",
+    "episode_no": 3
+  },
+  {
+    "id": "REAL-SCHEDULE-AFTER-2",
+    "content": "Lịch phát tập 3 của Frost & Glow lúc nào?",
+    "film_id": "FILM001",
+    "created_at": "2026-10-07 12:00:00",
+    "relevant_sources": [
+      "SCH0004",
+      "KB0069"
+    ],
+    "retrieval_mode": "schedule",
+    "ground_truth_method": "Read data/real/schedule_history.csv: announced_at <= created_at and valid_from <= created_at < valid_to (blank valid_to is open), then latest announcement per episode; companion source IDs are the matching valid rows in data/real/knowledge.csv.",
+    "episode_no": 3
+  },
+  {
+    "id": "REAL-RUNTIME-01-1",
+    "content": "Phim Chuyến Xe Cuối dài bao lâu?",
+    "film_id": "FILM002",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM002"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM002; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-01-2",
+    "content": "Thời lượng phim Chuyến Xe Cuối là bao nhiêu phút?",
+    "film_id": "FILM002",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM002"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM002; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-02-1",
+    "content": "Phim Cửa Sổ Tháng Mười dài bao lâu?",
+    "film_id": "FILM005",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM005"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM005; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-02-2",
+    "content": "Thời lượng phim Cửa Sổ Tháng Mười là bao nhiêu phút?",
+    "film_id": "FILM005",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM005"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM005; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-03-1",
+    "content": "Phim Bên Kia Khu Rừng dài bao lâu?",
+    "film_id": "FILM007",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM007"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM007; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-03-2",
+    "content": "Thời lượng phim Bên Kia Khu Rừng là bao nhiêu phút?",
+    "film_id": "FILM007",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM007"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM007; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-04-1",
+    "content": "Phim Biển Gọi dài bao lâu?",
+    "film_id": "FILM010",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM010"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM010; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-04-2",
+    "content": "Thời lượng phim Biển Gọi là bao nhiêu phút?",
+    "film_id": "FILM010",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM010"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM010; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-05-1",
+    "content": "Phim Mùa Phố Cũ dài bao lâu?",
+    "film_id": "FILM011",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM011"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM011; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-05-2",
+    "content": "Thời lượng phim Mùa Phố Cũ là bao nhiêu phút?",
+    "film_id": "FILM011",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM011"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM011; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-06-1",
+    "content": "Phim Thư Viện Nửa Đêm dài bao lâu?",
+    "film_id": "FILM013",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM013"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM013; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-06-2",
+    "content": "Thời lượng phim Thư Viện Nửa Đêm là bao nhiêu phút?",
+    "film_id": "FILM013",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM013"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM013; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-07-1",
+    "content": "Phim Bầu Trời Lặng dài bao lâu?",
+    "film_id": "FILM015",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM015"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM015; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-07-2",
+    "content": "Thời lượng phim Bầu Trời Lặng là bao nhiêu phút?",
+    "film_id": "FILM015",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM015"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM015; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-08-1",
+    "content": "Phim Ngày Mai Có Nắng dài bao lâu?",
+    "film_id": "FILM016",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM016"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM016; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-RUNTIME-08-2",
+    "content": "Thời lượng phim Ngày Mai Có Nắng là bao nhiêu phút?",
+    "film_id": "FILM016",
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "FILM016"
+    ],
+    "retrieval_mode": "film_info",
+    "ground_truth_method": "Read data/real/films.csv row film_id=FILM016; use its runtime_minutes value."
+  },
+  {
+    "id": "REAL-PAYMENT-METHOD-1",
+    "content": "Có những phương thức thanh toán nào?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0009"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0009; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PAYMENT-METHOD-2",
+    "content": "Thanh toán được bằng thẻ và ví nào?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0009"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0009; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PAYMENT-ISSUE-1",
+    "content": "Đã bị trừ tiền mà gói chưa kích hoạt thì cần làm gì?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0010"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0010; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-PAYMENT-ISSUE-2",
+    "content": "Nếu thanh toán rồi chưa kích hoạt, xử lý thế nào?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0010"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0010; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-SUPPORT-KB0013-1",
+    "content": "Video tải chậm thì nên làm gì?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0013"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0013; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-SUPPORT-KB0013-2",
+    "content": "Ứng dụng video chạy chậm, cách khắc phục?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0013"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0013; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-SUPPORT-KB0025-1",
+    "content": "Lỗi V502 là gì, cần thử gì?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0025"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0025; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-SUPPORT-KB0025-2",
+    "content": "Mã V502 khi phát video xử lý sao?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0025"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0025; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-SUPPORT-KB0024-1",
+    "content": "Lỗi E103 khi xem phim có nghĩa gì?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0024"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0024; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-SUPPORT-KB0014-1",
+    "content": "Không phát được tập đã phát hành thì phải làm sao?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0014"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0014; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-MULTI-PLANS-01",
+    "content": "Giá gói CINE và gói PLUS bao nhiêu?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0003",
+      "KB0004"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0003,KB0004; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-MULTI-PLANS-02",
+    "content": "Gói CINE với PREMIUM có mức giá và quyền lợi thế nào?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0003",
+      "KB0005"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0003,KB0005; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-MULTI-PLANS-03",
+    "content": "Gói FREE, CINE và PLUS có quyền lợi gì?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0002",
+      "KB0003",
+      "KB0004"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0002,KB0003,KB0004; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-MULTI-PLANS-04",
+    "content": "So sánh giá gói FREE và PLUS.",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0002",
+      "KB0004"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0002,KB0004; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-MULTI-PROMO-ACTIVE",
+    "content": "Gói PLUS giá bao nhiêu và mã THU20 giảm thế nào?",
+    "film_id": null,
+    "created_at": "2026-09-20 12:00:00",
+    "relevant_sources": [
+      "KB0004",
+      "KB0007"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0004,KB0007; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-MULTI-PROMO-EXPIRED",
+    "content": "Giá PLUS và tình trạng ưu đãi THU20 hiện tại?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0004",
+      "KB0008"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0004,KB0008; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-MULTI-PAYMENT",
+    "content": "Phương thức thanh toán nào hỗ trợ và nếu trừ tiền chưa kích hoạt thì sao?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0009",
+      "KB0010"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0009,KB0010; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-MULTI-TECH",
+    "content": "Video tải chậm và gặp V502 thì xử lý ra sao?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0013",
+      "KB0025"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0013,KB0025; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-MULTI-PLAN-PROMO",
+    "content": "Gói PLUS có quyền lợi gì và THU20 còn hiệu lực không?",
+    "film_id": null,
+    "created_at": "2026-09-20 12:00:00",
+    "relevant_sources": [
+      "KB0004",
+      "KB0007"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0004,KB0007; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  },
+  {
+    "id": "REAL-MULTI-PLAN-PRICE",
+    "content": "Giá CINE và PLUS mỗi tháng là bao nhiêu?",
+    "film_id": null,
+    "created_at": "2026-10-15 12:00:00",
+    "relevant_sources": [
+      "KB0003",
+      "KB0004"
+    ],
+    "retrieval_mode": "search",
+    "ground_truth_method": "Read data/real/knowledge.csv rows by source_id=KB0003,KB0004; include a row only when valid_from <= created_at and valid_to is blank or created_at < valid_to."
+  }
+]

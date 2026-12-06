@@ -27,7 +27,7 @@ h1{margin:0;font-size:clamp(34px,4.4vw,54px);line-height:1.05;letter-spacing:-.0
 .card h2{margin:0;font-size:22px;letter-spacing:-.03em;font-weight:700}.card .sub{margin:4px 0 0;color:var(--mute);font-size:13px}
 .card-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:18px;flex-wrap:wrap}
 .pill-info{border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-size:12px;color:var(--mute);white-space:nowrap}
-.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0}.strip>div{padding:26px 28px;border-left:1px solid var(--line)}.strip>div:first-child{border-left:0}
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:0}.strip>div{padding:26px 28px;border-left:1px solid var(--line)}.strip>div:first-child{border-left:0}
 .strip small{display:block;color:var(--mute);font-size:13px;margin-bottom:10px}.strip b{font-size:34px;letter-spacing:-.03em;font-weight:700}.strip em{font-style:normal;color:var(--dim);font-size:12px;margin-left:8px}
 .interest{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:6px}.interest>div{padding:4px 22px 6px;border-left:1px solid var(--line);min-width:0}.interest>div:first-child{border-left:0;padding-left:0}
 .interest h3{margin:0 0 14px;font-size:14px;font-weight:700}.empty{color:var(--dim);font-size:13px}
@@ -130,7 +130,6 @@ footer{padding:0 40px 30px;color:var(--dim);font-size:12px;display:flex;justify-
   <div><small>Câu đã xử lý</small><b id="ov-total">–</b></div>
   <div><small>Đang chờ</small><b id="ov-waiting">–</b></div>
   <div><small>Tự trả lời</small><b id="ov-auto">–</b></div>
-  <div><small>Độ tin cậy trung bình</small><b id="ov-conf">–</b><em>chỉ câu tự trả lời</em></div>
  </div>
  <section class="card" id="ov-ask" aria-label="Hỏi AI về dữ liệu">
   <form id="ov-ask-form" class="toolbar" style="margin:0"><input id="ov-ask-q" type="text" maxlength="500" autocomplete="off" aria-label="Hỏi AI về dữ liệu" placeholder="Hỏi AI về dữ liệu, ví dụ: Phim nào được hỏi nhiều nhất?" style="flex:1;min-width:260px"><button class="btn" id="ov-ask-send" type="submit" style="margin-top:0">Hỏi AI</button><a class="btn line" href="#hoi-ai" style="margin-top:0">Mở trang Hỏi AI</a></form>
@@ -445,7 +444,7 @@ async function loadOverview(){
   try{
     const [s,ins,ov]=await Promise.all([fetch('/stats').then(r=>r.json()),fetch('/insights').then(r=>r.json()),fetch('/overview').then(r=>r.json())]);
     drawAttention(ov.attention);drawDonut(ov);drawTimeline(ov);drawTopics(ov);drawGaps(ov);
-    $('ov-total').textContent=s.total;$('ov-waiting').textContent=s.waiting;$('ov-auto').textContent=s.by_action.auto_reply||0;$('ov-conf').textContent=(s.avg_confidence||0).toFixed(2);
+    $('ov-total').textContent=s.total;$('ov-waiting').textContent=s.waiting;$('ov-auto').textContent=s.by_action.auto_reply||0;
     $('ov-count').textContent=`${ins.total} câu đã xử lý`;
     drawLive(s);
     $('data-tag').textContent=s.data==='mock'?'Dữ liệu mô phỏng':'Dữ liệu BTC cấp';
@@ -499,7 +498,7 @@ function feedRow(x){
   mid.append(el('div',a.action==='auto_reply'?`Nguồn: ${a.sources.join(', ')||'không'}`:(a.sources.length?`Nguồn: ${a.sources.join(', ')} · `:'')+a.reason,'src'));
   if(a.action==='auto_reply')mid.append(trust(a));
   const right=el('div',null,'side-r');right.append(el('span',NAMES[a.action],'pill '+a.action));
-  const ev=el('button','Xem căn cứ','btn sm');ev.onclick=()=>detail(toRow(x));right.append(ev);
+  const ev=el('button','Vì sao bot trả lời?','btn sm');ev.onclick=()=>detail(toRow(x));right.append(ev);
   if(a.action==='escalate'){const h=el('button','Soạn trả lời','btn sm');h.onclick=()=>{location.hash='#ho-tro'};right.append(h)}
   r.append(left,mid,right);return r;
 }
@@ -701,7 +700,7 @@ async function refresh(){
     for(const row of d.rows){const q=row.question,a=row.answer||{},tr=el('tr');
       tr.append(el('td',(q.created_at||'Chưa xác định')+' / '+row.message_id),el('td',q.content),el('td',[label('film_id',row.film_id||'__unknown__'),row.topic?label('topic',row.topic):'Chưa có chủ đề',row.sentiment?label('sentiment',row.sentiment):'Chưa có cảm xúc',row.platform||'Chưa có nền tảng'].join(' · ')),
         el('td',(NAMES[row.action]||'Chờ xử lý')+' / '+({pending:'Chờ nhân viên',processed:'Đã xử lý',waiting:'Chờ kết quả',replied:'Đã trả lời',rejected:'Đã từ chối'}[row.status]||row.status)),el('td',row.answer?(a.confidence+' / '+a.latency_ms+' ms'):'—'));
-      const td=el('td'),b=el('button','Xem căn cứ','btn sm');b.onclick=()=>detail(row);td.append(b);tr.append(td);$('report-rows').append(tr)}
+      const td=el('td'),b=el('button','Vì sao bot trả lời?','btn sm');b.onclick=()=>detail(row);td.append(b);tr.append(td);$('report-rows').append(tr)}
     if(!d.rows.length){const td=el('td','Không có câu hỏi phù hợp.');td.colSpan=6;const tr=el('tr');tr.append(td);$('report-rows').append(tr)}
     $('page-info').textContent=d.page+' / '+d.pages;$('prev-page').disabled=d.page<=1;$('next-page').disabled=d.page>=d.pages;
   }catch(e){if(version===reportVersion)$('report-error').textContent=e.message+' — Các số đang hiển thị có thể đã cũ.'}
@@ -722,21 +721,32 @@ $('policy-search').oninput=drawPolicies;
 function auditBlock(title){const section=el('section',null,'audit-block');section.append(el('h3',title));return section}
 function technicalFold(title,data){const fold=el('details');fold.append(el('summary',title),el('pre',typeof data==='string'?data:JSON.stringify(data,null,2)));return fold}
 async function detail(row){
- const version=++detailVersion,box=$('evidence-content');box.replaceChildren();$('detail-title').textContent='Căn cứ & quy tắc phản hồi';if(!$('evidence-dialog').open)$('evidence-dialog').showModal();
+ const version=++detailVersion,box=$('evidence-content');box.replaceChildren();$('detail-title').textContent='Vì sao bot trả lời?' ;if(!$('evidence-dialog').open)$('evidence-dialog').showModal();
  const intro=auditBlock('1. Câu hỏi và quyết định');intro.append(el('div',row.question.content,'quote'),el('p',fmtTime(row.question.created_at)+' · '+filmName(row.question.film_id),'audit-note'));box.append(intro);
  if(!row.answer){intro.append(el('p','Đang chờ xử lý.'));return}
  const answer=row.answer;intro.append(el('span',NAMES[answer.action]||answer.action,'pill '+answer.action),el('p',answer.answer||'Không gửi phản hồi.','audit-answer'),el('p','Lý do ghi nhận: '+answer.reason,'audit-note'));
  const loading=el('p','Đang tải căn cứ…','mute');box.append(loading);
  try{const r=await fetch('/analytics/evidence/'+encodeURIComponent(row.message_id));if(!r.ok)throw Error('Không tải được căn cứ.');const d=await r.json();if(version!==detailVersion)return;loading.remove();
- const sources=auditBlock('2. Nguồn thông tin đã trích');sources.append(el('p',d.snapshot?'Nội dung nguồn được lưu tại lúc xử lý câu hỏi.':'Câu trả lời cũ: nội dung dưới đây tra từ kho hiện tại, có thể đã thay đổi.','audit-note'));
- if(!d.evidence.length)sources.append(el('p','Không có nguồn kiến thức được trích.','mute'));
- for(const source of d.evidence){const part=el('div',null,'source-record');part.append(el('strong',source.code));if(!source.found)part.append(el('p','Không tìm thấy bản ghi trong kho hiện tại.','warn'));
+ const explanation=auditBlock('Bot dựa vào đâu?');
+ const adminSource=d.evidence.some(s=>s.code.startsWith('ADM-'));
+ const contextEvidence=d.audit?.conversation_evidence;
+ const explanationText=contextEvidence?(contextEvidence.excerpt?'Bot nhắc lại lời khách tự giới thiệu trong cuộc trò chuyện này. Đây không phải thông tin danh tính đã được xác minh.':'Trong ngữ cảnh được cung cấp chưa có tên khách. Bot hỏi lại, không lấy câu đáp chung trong kho kiến thức làm thông tin cá nhân.'):
+ adminSource?'Câu trả lời trích nội dung do nhân viên bổ sung vào kho kiến thức. Việc có bản ghi này không tự chứng minh nội dung đúng hoặc phù hợp với khách đang hỏi.':
+ answer.action==='auto_reply'&&d.evidence.length?'Bot trích thông tin từ các tài liệu bên dưới để soạn phản hồi. Bạn có thể đối chiếu trực tiếp câu trả lời với nội dung nguồn.':
+ answer.action==='ask_clarify'?'Bot chưa đủ thông tin để xác định câu trả lời nên hỏi khách bổ sung.':answer.action==='escalate'?'Hệ thống chuyển câu này cho nhân viên; lý do được ghi ở phần quyết định.':'Không có nguồn kiến thức được ghi nhận để giải thích thêm cho phản hồi này.';
+ explanation.append(el('p',explanationText));
+ if(adminSource){explanation.append(el('p','Cần người duyệt: kiểm tra nội dung do nhân viên thêm, phạm vi sử dụng và hiệu lực trước khi tin vào kết quả.','warn'));const manage=el('button','Kiểm tra kiến thức nội bộ →','btn line');manage.onclick=()=>{$('evidence-dialog').close();location.hash='kien-thuc'};explanation.append(manage)}
+ if(contextEvidence?.excerpt)explanation.append(el('div',contextEvidence.excerpt,'quote'));
+ box.append(explanation);
+ const sources=auditBlock('2. Nội dung làm căn cứ');sources.append(el('p',d.snapshot?'Nội dung nguồn được lưu tại lúc xử lý câu hỏi.':'Câu trả lời cũ: nội dung dưới đây tra từ kho hiện tại, có thể đã thay đổi.','audit-note'));
+ if(!d.evidence.length)sources.append(el('p',contextEvidence?'Phản hồi dựa trên ngữ cảnh hội thoại, không dùng tài liệu kiến thức.':'Không có nguồn kiến thức được trích.','mute'));
+ for(const source of d.evidence){const part=el('div',null,'source-record');part.append(el('strong',source.code.startsWith('ADM-')?'Kiến thức do nhân viên bổ sung':source.code),el('div',source.code.startsWith('ADM-')?'Mã tra cứu: '+source.code:'Tài liệu được trích dẫn','audit-note'));if(!source.found)part.append(el('p','Không tìm thấy bản ghi trong kho hiện tại.','warn'));
  for(const item of source.records){const rec=item.record;const tableNames={Knowledge:'Kho kiến thức',knowledge:'Kho kiến thức',QA:'Hỏi đáp',qa:'Hỏi đáp',Schedule_History:'Lịch sử lịch phát',schedule_history:'Lịch sử lịch phát',Films:'Thông tin phim',films:'Thông tin phim'};const title=rec.title||tableNames[item.table]||item.table;part.append(el('p',title,'audit-label'));
  let content=rec.content||rec.text||rec.answer||rec.rule;
  if(!content){const fields=[['Phim',rec.film_id],['Tập',rec.episode_no||rec.episode_number],['Lịch phát',rec.air_at],['Công bố',rec.announced_at],['Ghi chú',rec.note]];content=fields.filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join(' · ')||'Xem bản ghi chi tiết bên dưới.'}
  part.append(el('div',content,'audit-source-text'));
  if(rec.valid_from||rec.valid_to)part.append(el('p','Hiệu lực: '+(rec.valid_from||'Không khai báo bắt đầu')+' → '+(rec.valid_to||'Không khai báo kết thúc'),'audit-note'));
- if(!d.snapshot)part.append(el('p',item.time_eligible===true?'Trong cửa sổ thời gian tại lúc hỏi; chưa xác nhận đầy đủ nội dung và bản ưu tiên.':item.time_eligible===false?'Ngoài cửa sổ thời gian tại lúc hỏi.':'Chưa đủ thông tin để kiểm tra hiệu lực.','audit-note'));
+ if(!d.snapshot)part.append(el('p',item.time_eligible===true?'Trong cửa sổ thời gian tại lúc hỏi; chưa xác nhận đầy đủ nội dung và bản ưu tiên.':item.time_eligible===false?'Ngoài cửa sổ thời gian tại lúc hỏi.':'Nguồn chưa khai báo đủ mốc hiệu lực; hệ thống chưa xác minh thông tin này còn phù hợp tại lúc khách hỏi.','audit-note'));
  part.append(technicalFold('Xem bản ghi kỹ thuật',rec));}sources.append(part)}box.append(sources);
  const rules=auditBlock('3. Quy tắc công ty');
  if(!d.audit){rules.append(el('p','Chưa ghi nhận quy tắc áp dụng cho câu trả lời này.','warn'),el('p','Đây là câu trả lời cũ. Hệ thống không suy đoán lại AI đã được cung cấp quy tắc nào.','audit-note'))}
@@ -744,7 +754,7 @@ async function detail(row){
  for(const policy of d.audit.policies||[]){if(!policy.provided_to_model&&!policy.decision_reference)continue;const part=el('details',null,'audit-rule'),summary=el('summary');summary.append(el('strong',policy.code+' — '+policy.title),el('span',POLICY_CHECK_LABELS[policy.check_status]||'Chưa kiểm tra','audit-status '+policy.check_status));part.append(summary,el('p',policy.text),el('p',policy.provided_to_model?'Đã gửi cho AI khi soạn phản hồi':'Mã tham chiếu cho quyết định của hệ thống','audit-note'),el('div',POLICY_CHECK_LABELS[policy.check_status]||'Chưa kiểm tra','audit-status '+policy.check_status),el('p',policy.check_note,'audit-note'),el('div','Phiên bản '+policy.version,'policy-version'));rules.append(part)}
  if(!(d.audit.policies||[]).some(p=>p.provided_to_model||p.decision_reference))rules.append(el('p','Không có quy tắc được ghi nhận là đã gửi hoặc trích cho quyết định này.','mute'))}
  const go=el('button','Xem bộ quy tắc công ty →','btn line');go.onclick=()=>{$('evidence-dialog').close();location.hash='quy-tac'};rules.append(go);box.append(rules);
- const checks=auditBlock('4. Kết quả kiểm tra');if(d.audit?.checks?.length){for(const check of d.audit.checks){checks.append(el('strong',check.title),el('p',check.detail,'audit-note'))}}else checks.append(el('p','Chưa có dấu vết kiểm tra chi tiết cho bản trả lời này.','audit-note'));
+ const checks=auditBlock('4. Đã kiểm tra gì, còn thiếu gì?');checks.append(el('p','Có mã nguồn không đồng nghĩa câu trả lời chính xác. Cần đối chiếu nội dung, độ đáng tin của nguồn và sự phù hợp với câu hỏi.','audit-note'));if(d.audit?.checks?.length){for(const check of d.audit.checks){checks.append(el('strong',check.title),el('p',check.detail,'audit-note'))}}else checks.append(el('p','Chưa có kết quả kiểm tra nội dung chi tiết được lưu cho câu trả lời này.','audit-note'));
  checks.append(el('p','Điểm khớp nguồn: '+Math.round((answer.confidence||0)*100)+'% — không phải xác suất câu trả lời đúng.','audit-note'),technicalFold('Ngữ cảnh hội thoại',row.question.conversation_history||'Không có lịch sử được cung cấp.'),technicalFold('Nhật ký kỹ thuật & dữ liệu kiểm chứng',{steps:answer.steps,checks:answer.checks,latency_ms:answer.latency_ms,llm_calls:answer.llm_calls,audit:d.audit}));box.append(checks);
  if(answer.action==='escalate'){const b=el('button','Bổ sung kiến thức cho câu này','btn');b.onclick=()=>{$('evidence-dialog').close();fillAdmin(row.question)};box.append(b)}
  }catch(e){if(version===detailVersion){loading.remove();box.append(el('p',e.message,'err'))}}

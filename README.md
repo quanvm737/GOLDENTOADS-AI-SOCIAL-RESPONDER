@@ -19,6 +19,8 @@ LumaPlay là nền tảng giả lập trong đề thi; mọi giá, lịch và ch
 10. [Cấu trúc mã nguồn](#10-cấu-trúc-mã-nguồn)
 11. [Giới hạn hiện tại](#11-giới-hạn-hiện-tại)
 12. [Lỗi thường gặp](#12-lỗi-thường-gặp)
+13. [Kiểm thử tự động và Test Report](#13-kiểm-thử-tự-động-và-test-report)
+14. [Hỏi AI về dữ liệu](#14-hỏi-ai-về-dữ-liệu-trang-adminhoi-ai)
 
 ## 1. Bài toán và cách giải
 
@@ -89,7 +91,7 @@ rồi sửa `.env` và khởi động lại app.
 | `LLM_BASE_URL` | `https://api.deepseek.com` | Địa chỉ API kiểu OpenAI |
 | `LLM_MODEL` | `deepseek-chat` | Tên model |
 | `DATA_DIR` | `data/mock` | Thư mục chứa các CSV tra cứu |
-| `DB_PATH` | `data/app.db` | File SQLite. Đổi tên file để bắt đầu danh sách trống |
+| `DB_PATH` | `data/app.db` | File SQLite. Đổi tên file để bắt đầu danh sách trống. Mở nhầm file thì dashboard hiện ít dữ liệu hơn (dữ liệu cũ vẫn còn trong file kia) |
 | `INGEST` | `off` | `on` để nhận câu hỏi từ WebSocket |
 | `WS_URL` | kênh Bảng 2 của BTC | Chỉ đổi khi BTC đổi địa chỉ |
 
@@ -132,10 +134,10 @@ Câu hỏi được bỏ dấu, nên gõ không dấu vẫn tìm được. Đi�
 Dùng các trường BTC đã phân tích sẵn (`topic`, `sentiment`, `priority`, `spam`) cùng một số luật:
 
 1. **Bỏ qua** (`ignore`): spam, chỉ có emoji, lời khen hoặc cảm ơn, tiết lộ nội dung phim, chuyện ngoài lề, góp ý không phải câu hỏi.
-2. **Chuyển người ngay** (`escalate`): hoàn tiền, pháp lý, bảo mật, mức ưu tiên cao, báo bị trừ tiền, khiếu nại bản quyền. Trường hợp này không gọi AI.
-3. **Xác định phim và tập:** tên phim viết trong câu được ưu tiên hơn `film_id` của bài đăng; "tập đó/này/ấy" lấy số tập từ lịch sử hội thoại.
+2. **Chuyển người ngay** (`escalate`): yêu cầu cá nhân hoặc pháp lý: hoàn tiền cho giao dịch của họ, báo bị trừ tiền, mất hoặc bị đổi mật khẩu tài khoản, khiếu nại bản quyền. Các ca này không gọi AI. Câu hỏi nhạy cảm hoặc ưu tiên cao nhưng chỉ hỏi chính sách chung (ví dụ "gói CINE giá bao nhiêu") được xét tiếp.
+3. **Xác định phim và tập:** tên phim viết trong câu được ưu tiên hơn `film_id` của bài đăng; "tập đó/này/ấy" lấy số tập từ lịch sử hội thoại. Với ca còn mơ hồ (câu nối tiếp, nhạy cảm chưa rõ là cá nhân hay chính sách chung), **AI phân loại ý định** theo lược đồ JSON chặt; AI không được bịa phim hay tập ngoài ứng viên đã nhận diện, lỗi hoặc JSON sai thì dùng luật dự phòng.
 4. **Chọn nguồn** theo loại câu hỏi: lịch phát, thời lượng, hoặc tìm trong `Knowledge`, `QA`, `Films`.
-5. Hỏi lịch hoặc thời lượng mà chưa biết phim: **hỏi lại** (`ask_clarify`); đã hỏi lại mà vẫn chưa rõ thì chuyển người.
+5. Thiếu thông tin (phim, tập, gói, mã ưu đãi, lỗi xem phim, ý định): **hỏi lại** (`ask_clarify`) bằng câu mẫu cố định, không lặp lại cùng câu; hỏi tối đa 2 lần trong hội thoại mà vẫn thiếu thì chuyển người.
 6. Không có nguồn còn hiệu lực: **chuyển người**.
 7. **AI viết câu trả lời** chỉ từ các dòng nguồn, trả JSON `{sufficient, answer, used}`.
 8. **Kiểm tra bằng mã** (không dùng AI): có trích nguồn; mã trích phải nằm trong danh sách đã cấp; mọi con số trong câu trả lời phải có trong nguồn đã trích (hoặc là số tập đang hỏi); không chứa đường link.
@@ -176,6 +178,11 @@ Dùng các trường BTC đã phân tích sẵn (`topic`, `sentiment`, `priority
 | `GET` | `/answers?user=` | Các câu của một người dùng (mã ẩn danh `SOC…`); cùng nhóm lọc `action`, `reason`, `contains` |
 | `GET` | `/overview` | Số liệu cho các biểu đồ ở Tổng quan: tỷ lệ xử lý, theo ngày, tự trả lời theo chủ đề, khoảng trống kiến thức, số câu chờ nhân viên (không tính câu gõ thử) |
 | `GET` | `/insights` | Từ khóa, phim, chủ đề, cảm xúc của các câu đã xử lý (bỏ spam) |
+| `GET` | `/policies` | Bộ quy tắc công ty đang nạp (chỉ đọc) |
+| `POST` | `/answers/{message_id}/review` | Đánh dấu một câu trả lời đúng hoặc sai (`DELETE` để bỏ); `GET /reviews/summary` tổng hợp |
+| `GET` | `/evaluation/testsets` | Các tập test trong `eval/` |
+| `POST` | `/evaluation/run` | Chạy một tập test nền (không lưu vào dashboard); `GET /evaluation/status` xem tiến độ và kết quả |
+| `POST` | `/analyst/ask` | Admin hỏi AI về dữ liệu đã có (xem mục 14) |
 
 ### Hỏi một câu
 
@@ -190,7 +197,7 @@ POST /ask
 }
 ```
 
-Chỉ `content` là bắt buộc (tối đa 1.000 ký tự). Bỏ `created_at` thì lấy giờ hiện tại.
+Chỉ `content` là bắt buộc (tối đa 1.000 ký tự). Bỏ `created_at` thì lấy giờ hiện tại. Có thể gửi thêm `user_id`, `platform`, `sentiment`, `priority`, `spam`; `dry_run: true` chạy engine nhưng **không lưu gì** vào cơ sở dữ liệu (dùng cho bộ test tự động).
 
 Kết quả (rút gọn; câu chữ do AI viết nên có thể khác đôi chút):
 
@@ -237,7 +244,12 @@ Với `LLM_MODE=real`, mỗi câu cần AI sẽ tốn lượt gọi DeepSeek.
    - **Báo cáo chi tiết**: bộ lọc chung (thời gian, phim, tập, nền tảng, chủ đề, ý định, cảm xúc, hành động, từ khóa), chỉ số, biểu đồ phân bố và theo ngày, bảng chi tiết có phân trang, xuất CSV hoặc Excel, tự cập nhật mỗi 8 giây.
 2. **Hộp hỗ trợ:** các câu bot chuyển nhân viên, AI soạn nháp, nhân viên sửa và gửi.
 3. **Kiến thức:** admin thêm hoặc thay kiến thức có hạn hiệu lực.
-4. **Kiểm tra dữ liệu:** chạy kiểm tra các bảng của BTC.
+4. **Quy tắc công ty:** bộ quy tắc (`Brand_Policy`) đang nạp, chỉ đọc; mỗi câu trả lời lưu phiên bản quy tắc đã đưa cho AI.
+5. **Kiểm tra dữ liệu:** chạy kiểm tra các bảng của BTC.
+6. **Đánh giá:** chạy tập test, xem Expected / Actual / PASS / FAIL và so với baseline (mục 13).
+7. **Hỏi AI:** hỏi bằng lời về dữ liệu đã có (mục 14); cũng có ô hỏi nhanh ngay trên Tổng quan.
+
+Dưới tiêu đề Tổng quan có **chỉ báo nhận dữ liệu trực tiếp**: đang kết nối hay không, số sự kiện mỗi phút, lần nhận cuối, và BTC đang phát lại dữ liệu cũ hay có bình luận mới. Biểu đồ "lượng câu hỏi theo ngày" đổi được giữa cột, vùng, đường và giữa số câu, tỷ lệ %.
 
 **Hộp việc cho nhân viên:** mọi câu bot chuyển người nằm trong danh sách có trạng thái Chờ xử lý, Đã trả lời, Đã từ chối. Nhân viên bấm "Soạn nháp bằng AI": AI đọc câu hỏi, tìm nguồn còn hiệu lực tại lúc khách hỏi (kể cả ca hoàn tiền, bảo mật mà bot không tự trả lời), viết nháp tối đa 350 ký tự theo chính sách `Brand_Policy`, ghi rõ nguồn và cảnh báo nếu nháp có con số lạ, quá dài, hoặc chưa đủ căn cứ. Nhân viên sửa tự do rồi bấm "Gửi cho khách", có thể tích "lưu thành kiến thức" để lần sau bot tự trả lời. Hệ thống ghi nhận nhân viên có sửa nháp hay không. Trên màn khách hàng, câu của nhân viên tự hiện (đánh dấu "Nhân viên LumaPlay trả lời"). Với bình luận nhận qua WebSocket, câu trả lời chỉ được ghi nhận trong hệ thống: đề không cho gửi gì lên kênh của BTC nên chưa đăng ngược lên mạng xã hội.
 
@@ -270,7 +282,7 @@ Với `LLM_MODE=real`, mỗi câu cần AI sẽ tốn lượt gọi DeepSeek.
 .venv\Scripts\python -m pytest
 ```
 
-Test không gọi mạng và không cần file của ban tổ chức. Gồm: hộp việc và nháp AI, kiểm tra dữ liệu, kiến thức do admin thêm, thống kê từ khóa, chọn nguồn theo thời điểm, đọc đúng cột của file Excel, luật định tuyến, kiểm tra câu trả lời, thử lại khi AI lỗi, lưu trữ chống trùng, nhận WebSocket, API.
+Hiện có 164 test. Test không gọi mạng và không cần file của ban tổ chức. Gồm: hộp việc và nháp AI, kiểm tra dữ liệu, kiến thức do admin thêm, thống kê từ khóa, chọn nguồn theo thời điểm, đọc đúng cột của file Excel, luật định tuyến, kiểm tra câu trả lời, thử lại khi AI lỗi, lưu trữ chống trùng, nhận WebSocket, API, tập test và Test Report, trợ lý Hỏi AI.
 
 Chạy bộ ca mẫu trong `eval/cases.json` (soạn theo dữ liệu `data/mock`):
 
@@ -295,11 +307,15 @@ app/
   import_xlsx.py  Đổi file Excel thành CSV
   validate.py     Kiểm tra dữ liệu tra cứu
   insights.py     Từ khóa, phim, chủ đề cho màn quản trị
+  analyst.py      Hỏi AI về dữ liệu: chọn công cụ tra cứu, chạy, kiểm tra số
+  policy_audit.py Lưu phiên bản quy tắc công ty đã đưa cho AI
   models.py       Kiểu dữ liệu dùng chung
   config.py       Cấu hình từ .env
   static/         Dashboard
 data/mock/        Dữ liệu tự soạn để chạy thử
-eval/             Ca mẫu và bộ chấm
+eval/             Tập test, bộ sinh test, bộ chạy và Test Report, baseline
+reports/          Báo cáo kiểm thử (.md, .csv)
+.github/          CI chạy test mỗi lần push
 tests/            Test tự động
 ```
 
@@ -307,7 +323,8 @@ tests/            Test tự động
 
 - Chưa đo tỷ lệ trả lời đúng trên dữ liệu của ban tổ chức; mới hỏi thử một số câu.
 - Hiểu câu hỏi bằng luật và từ khóa: cách nói lạ, teencode nặng hoặc câu quá mơ hồ có thể bị chuyển người hoặc hiểu sai.
-- Câu có `priority = high` luôn chuyển người, kể cả câu đơn giản.
+- Câu `priority = high` được xét kỹ hơn bằng AI phân loại ý định; yêu cầu cá nhân (hoàn tiền, trừ tiền, bảo mật, pháp lý) luôn chuyển người, nên một số câu đơn giản có thể vẫn bị chuyển.
+- AI phân loại ý định còn vài ca chưa ổn trên bộ test thật (xem mục 13).
 - Độ tin cậy là điểm khớp nguồn, không phải xác suất câu trả lời đúng.
 - Bước kiểm tra bắt được số và mã nguồn sai, không bắt được mọi lỗi diễn đạt.
 - Câu trả lời của bot và của nhân viên chỉ lưu và hiển thị, chưa đăng ngược lên mạng xã hội, nên chưa có giới hạn tốc độ đăng.
@@ -340,7 +357,14 @@ python -m eval.run_tests --group policy --min-pass 0.9                         #
 
 Mentor muốn đổi đầu vào: sửa hoặc thêm ca trong file JSON rồi chạy lại cùng lệnh. Báo cáo ghi vào `reports/` (`.md`, `.csv`, `.json`).
 
-**Kết quả hiện tại** (`reports/test-report-real-compare.md`): hệ thống đầy đủ **62/62 PASS**, baseline chỉ tìm kiếm từ khóa **16/62**.
+**Kết quả** (chạy với DeepSeek thật trên dữ liệu BTC):
+
+| Lần chạy | Hệ thống đầy đủ | Baseline (chỉ tìm từ khóa) | Báo cáo |
+|---|---|---|---|
+| Trước khi thêm AI phân loại ý định | 62/62 | 16/62 | `reports/test-report-real-compare.md` |
+| Sau khi thêm AI phân loại ý định | 60/62 | 16/62 | `reports/test-report-real-latest.md` |
+
+Hai ca còn FAIL: **T037** ("Tập đó khi nào chiếu vậy ad?" có phim và lịch sử hội thoại, bot hỏi lại thay vì trả lời) và **T048** ("Hackathon là gì vậy ad?", kỳ vọng chuyển người nhưng bot bỏ qua). Điểm số tụt là bằng chứng bộ test bắt được hồi quy, không đổi nhãn để nâng điểm.
 
 Lưu ý trung thực: bộ test do cùng nhóm soạn và bot được chỉnh trên cùng dữ liệu, nên 100% chưa phải độ chính xác độc lập. Cần người ngoài soát lại các ca và thêm ca mới.
 

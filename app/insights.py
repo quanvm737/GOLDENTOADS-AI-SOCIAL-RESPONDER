@@ -5,7 +5,7 @@ from collections import Counter
 STOP = set("""ad admin ơi oi ạ nhé nha nhỉ hả hen hén mình bạn em anh chị tôi của là và có không khong được
 này đó ấy kia cho với thì mà rồi vậy đã đang sẽ những các một cái nào gì sao thế bao nhiêu lắm quá
 rất cũng còn hay hoặc nếu khi lúc như để ở trong trên dưới ra vào lên xuống nữa đi lại thôi chứ
-ơiii luôn nè nhen ha hả ko k dc đc lumaplay ơi hỏi muốn xin giúp nhờ biết thấy xem mở làm mấy đâu dù chỗ thêm báo cảm ơn mọi người hôm nay vẫn chưa hai lần dùng""".split())
+ơiii luôn nè nhen ha hả ko k dc đc lumaplay ơi minh giup khong duoc cho voi nhe nha oi hỏi muốn xin giúp nhờ biết thấy xem mở làm mấy đâu dù chỗ thêm báo cảm ơn mọi người hôm nay vẫn chưa hai lần dùng""".split())
 
 
 def _tokens(text: str) -> list[str]:

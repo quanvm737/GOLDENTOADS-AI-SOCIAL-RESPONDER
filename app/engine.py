@@ -1,10 +1,10 @@
 import time
 
-from app.knowledge import KnowledgeBase, question_parts
+from app.knowledge import KnowledgeBase
 from app.llm import LLMError, get_llm
 from app.models import Answer, Question, Source
 from app.respond import check, draft, generate, numbers
-from app.understand import Intent, analyze, asks_about_film
+from app.understand import CLARIFICATIONS, analyze, asks_about_film
 
 ESCALATE = "LumaPlay đã ghi nhận và chuyển câu hỏi của bạn đến nhân viên hỗ trợ."
 CLARIFY = "Bạn đang hỏi về phim nào ạ? Cho LumaPlay xin tên phim nhé."
@@ -43,11 +43,15 @@ class Engine:
                 "offered": [s.code for s in sources]}
 
     def _decide(self, q: Question, log) -> Answer:
+        ai_calls = 0
         def out(action, reason, answer=None, **kw):
+            kw["llm_calls"] = kw.get("llm_calls", 0) + ai_calls
             log("Quyết định", f"{action}: {reason}")
             return Answer(message_id=q.message_id, action=action, reason=reason, answer=answer, **kw)
 
-        intent = analyze(q, self.kb)
+        intent = analyze(q, self.kb, self.llm)
+        ai_calls = intent.llm_calls
+        log("Phân loại", intent.trace)
         log("Hiểu câu hỏi", f"loại={intent.kind}, chủ đề={intent.topic}, phim={intent.film_id}, tập={intent.episode}")
         if intent.kind == "ignore":
             return out("ignore", intent.reason)
@@ -55,54 +59,51 @@ class Engine:
             policy = self.kb.policy(intent.topic or "payment")
             return out("escalate", intent.reason, ESCALATE, sources=[policy.code] if policy else [])
 
-        parts = question_parts(q.content)
-        evidence: list[tuple[str, list[Source]]] = []
-        for part in parts:
-            part_question, part_intent = q, intent
-            if len(parts) > 1:
-                part_question = q.model_copy(update={"content": part + "?", "film_id": intent.film_id, "topic": None})
-                part_intent = analyze(part_question, self.kb)
-            if part_intent.kind in ("schedule", "duration") and not part_intent.film_id:
+        if intent.clarify_slot:
+            prompt = CLARIFICATIONS[intent.clarify_slot]
+            history = q.conversation_history or ""
+            asked = sum(history.count(p) for p in CLARIFICATIONS.values())
+            if prompt in history or asked >= 2:
+                return out("escalate", "đã hỏi làm rõ nhưng vẫn thiếu thông tin", ESCALATE)
+            return out("ask_clarify", "cần làm rõ: " + intent.clarify_slot, prompt)
+
+        sources: list[Source]
+        if intent.kind in ("schedule", "duration"):
+            if not intent.film_id:
                 if CLARIFY in (q.conversation_history or ""):
                     return out("escalate", "đã hỏi lại mà vẫn chưa rõ phim", ESCALATE)
                 return out("ask_clarify", "chưa biết phim nào", CLARIFY)
-            evidence.append((part, self._sources(part_question, part_intent)))
-        all_sources = {source.code: source for _, sources in evidence for source in sources}
+            if intent.kind == "schedule":
+                sources = self.kb.schedule(intent.film_id, intent.episode, q.created_at)
+            else:
+                info = self.kb.film_info(intent.film_id, need_runtime=True)
+                sources = [info] if info else []
+        else:
+            sources = self.kb.search(q.content, intent.film_id, q.created_at, topic=intent.topic)
+            if intent.film_id and asks_about_film(q.content):
+                info = self.kb.film_info(intent.film_id)
+                sources = ([info] if info else []) + sources
         log("Nguồn hợp lệ tại " + str(q.created_at),
-            ", ".join(f"{s.code} ({s.score:.2f})" for s in all_sources.values()) or "không có")
-        if any(not sources for _, sources in evidence):
+            ", ".join(f"{s.code} ({s.score:.2f})" for s in sources) or "không có")
+        if not sources:
             return out("escalate", "không có nguồn còn hiệu lực tại thời điểm hỏi", ESCALATE)
 
         try:
-            data = generate(q, evidence, self.llm)
+            data = generate(q, sources, self.llm)
         except (LLMError, ValueError) as e:
             return out("escalate", f"AI lỗi: {e}", ESCALATE, llm_calls=1)
         if not data["sufficient"]:
-            return out("escalate", "nguồn không đủ để trả lời", ESCALATE, llm_calls=data["llm_calls"])
-        problems = data["checks"]
+            return out("escalate", "nguồn không đủ để trả lời", ESCALATE, llm_calls=1)
+        problems = check(data["answer"], data["used"], sources, intent.episode)
         log("Kiểm tra", "; ".join(problems) or "đạt")
         if problems:
             return out("escalate", "câu trả lời không qua kiểm tra", ESCALATE, checks=problems, llm_calls=1)
-        selected = data["selected"]
-        score = min(s.score for s in selected)
-        confidence = round(score, 2)
-        if score < MIN_CONFIDENCE:
+        used = [s for s in sources if s.code in data["used"]]
+        confidence = round(max(s.score for s in used), 2)
+        if confidence < MIN_CONFIDENCE:
             return out("escalate", "độ tin cậy thấp", ESCALATE, confidence=confidence, llm_calls=1)
         return out("auto_reply", "trả lời theo nguồn", data["answer"],
-                   sources=list(dict.fromkeys(s.code for s in selected)), confidence=confidence, llm_calls=1)
-
-    def _sources(self, q: Question, intent: Intent) -> list[Source]:
-        if intent.kind == "schedule":
-            return self.kb.schedule(intent.film_id, intent.episode, q.created_at)
-        if intent.kind == "duration":
-            info = self.kb.film_info(intent.film_id, need_runtime=True)
-            return [info] if info else []
-        sources = self.kb.search(q.content, intent.film_id, q.created_at, topic=intent.topic)
-        if intent.film_id and asks_about_film(q.content):
-            info = self.kb.film_info(intent.film_id)
-            if info:
-                sources.insert(0, info)
-        return sources
+                   sources=[s.code for s in used], confidence=confidence, llm_calls=1)
 
 
 def _draft_sources(kb: KnowledgeBase, q: Question, intent) -> list[Source]:

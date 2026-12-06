@@ -116,3 +116,45 @@ def test_answers_can_be_filtered_by_sender(tmp_path):
                           Answer(message_id=mid, action="auto_reply"))
     with client(tmp_path, store) as c:
         assert [r["question"]["message_id"] for r in c.get("/answers?user=SOC2").json()] == ["S2"]
+
+
+def test_answers_filtered_by_film_topic_sentiment(tmp_path):
+    store = Store(tmp_path / "t.db")
+    from app.models import Question
+    for mid, film, topic, sentiment in (("T1", "F1", "pricing", "neutral"), ("T2", "F2", "refund", "negative")):
+        store.save_answer(Question(message_id=mid, content="hi", created_at="2026-10-23 10:00:00", film_id=film, topic=topic,
+                                   sentiment=sentiment), Answer(message_id=mid, action="auto_reply"))
+    with client(tmp_path, store) as c:
+        ids = lambda q: [r["question"]["message_id"] for r in c.get("/answers?" + q).json()]
+        assert ids("film_id=F2") == ["T2"] and ids("topic=pricing") == ["T1"] and ids("sentiment=negative&film_id=F2") == ["T2"]
+
+
+def test_ask_keeps_the_sender_given_by_the_tester(tmp_path):
+    with client(tmp_path) as c:
+        c.post("/ask", json={"content": "xin chào", "user_id": "SOC9999", "platform": "tiktok"})
+        row = c.get("/answers?user=SOC9999").json()[0]["question"]
+        assert (row["user_id"], row["platform"]) == ("SOC9999", "tiktok")
+        assert c.get("/answers?origin=social").json() == [] and len(c.get("/answers?origin=test").json()) == 1
+
+
+def test_stats_carry_the_live_feed_status(tmp_path):
+    with client(tmp_path) as c:
+        assert set(c.get("/stats").json()["live"]) >= {"events", "per_minute", "last_event_age_s", "recent_new"}
+
+
+def test_evaluation_page_lists_runs_and_reports(tmp_path):
+    import json as _json, time as _time
+    with client(tmp_path) as c:
+        sets = c.get("/evaluation/testsets").json()
+        assert any(s["name"] == "testset.mock.json" and s["cases"] > 0 for s in sets)
+        assert c.post("/evaluation/run", json={"testset": "../app/api.py"}).status_code == 422       # chỉ nhận file trong eval/
+        assert c.post("/evaluation/run", json={"testset": "testset.mock.json", "group": "khong-co"}).status_code == 422
+        assert c.get("/evaluation/status").json()["state"] == "idle"
+        assert c.post("/evaluation/run", json={"testset": "testset.mock.json"}).json()["state"] in ("running", "done")
+        for _ in range(100):
+            st = c.get("/evaluation/status").json()
+            if st["state"] != "running":
+                break
+            _time.sleep(0.1)
+        assert st["state"] == "done" and st["summary"]["total"] > 0 and st["results"][0]["checks"]
+        assert c.get("/stats").json()["total"] == 0                       # chạy đánh giá không lưu vào dashboard

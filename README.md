@@ -27,7 +27,7 @@ Khán giả hỏi về giá gói, lịch phát tập, khuyến mãi, lỗi xem p
 | Yêu cầu của đề | Cách làm |
 |---|---|
 | Tìm nguồn khớp câu hỏi, phim, tập, thời điểm | Lọc theo hiệu lực tại `created_at` trước, rồi mới chấm độ khớp |
-| Trả lời ngắn, đúng, ghi mã nguồn thực sự dùng | AI chọn trích đoạn cho từng ý. Hệ thống dựng câu trả lời và danh sách nguồn từ các đoạn được chọn. |
+| Trả lời ngắn, đúng, ghi mã nguồn thực sự dùng | AI chỉ được viết từ các dòng nguồn được cấp; sau đó mã kiểm tra lại |
 | Hiểu ngữ cảnh hội thoại, hỏi lại hoặc chuyển người | Đọc `conversation_history` để hiểu "tập đó"; chưa rõ phim thì hỏi lại một lần |
 | Đầu ra gồm trả lời, nguồn, độ tin cậy, hành động | `answer`, `sources`, `confidence`, `action`, kèm `reason`, `checks`, `steps` |
 
@@ -61,7 +61,7 @@ Người thử ──► Dashboard / POST /ask ───────────
 
 ## 3. Cài đặt và chạy
 
-Phát triển và kiểm thử trên Windows với Python 3.14. Giao diện dùng HTML/CSS/JavaScript tĩnh; FastAPI phục vụ trang và API.
+Phát triển và kiểm thử trên Windows với Python 3.14.
 
 ```powershell
 python -m venv .venv
@@ -70,7 +70,7 @@ copy .env.example .env
 .venv\Scripts\python -m uvicorn app.api:app --port 8000
 ```
 
-Mở http://localhost:8000/ (khám phá phim), http://localhost:8000/admin (quản trị), http://localhost:8000/admin/evaluation (đánh giá bench) hoặc http://localhost:8000/docs (tài liệu API). Các trang HTML gọi trực tiếp API cùng origin.
+Mở http://localhost:8000 (màn khách hàng), http://localhost:8000/admin (màn quản trị) hoặc http://localhost:8000/docs (tài liệu API).
 
 Với `.env` mẫu, app chạy bằng dữ liệu tự soạn trong `data/mock/` và AI giả lập, không cần key. Để chạy với dữ liệu của ban tổ chức và AI thật:
 
@@ -84,7 +84,7 @@ rồi sửa `.env` và khởi động lại app.
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `LLM_MODE` | `mock` | `real` gọi DeepSeek để chọn trích đoạn; `mock` chọn phương án đầu cho từng ý và chạy offline |
+| `LLM_MODE` | `mock` | `real` gọi DeepSeek; `mock` không gọi mạng, trả nguyên văn nguồn đầu tiên |
 | `LLM_API_KEY` | trống | Key DeepSeek, bắt buộc khi `real` |
 | `LLM_BASE_URL` | `https://api.deepseek.com` | Địa chỉ API kiểu OpenAI |
 | `LLM_MODEL` | `deepseek-chat` | Tên model |
@@ -137,9 +137,9 @@ Dùng các trường BTC đã phân tích sẵn (`topic`, `sentiment`, `priority
 4. **Chọn nguồn** theo loại câu hỏi: lịch phát, thời lượng, hoặc tìm trong `Knowledge`, `QA`, `Films`.
 5. Hỏi lịch hoặc thời lượng mà chưa biết phim: **hỏi lại** (`ask_clarify`); đã hỏi lại mà vẫn chưa rõ thì chuyển người.
 6. Không có nguồn còn hiệu lực: **chuyển người**.
-7. **AI chọn trích đoạn** cho từng ý của câu hỏi, trả JSON `{sufficient, choices}`. Các trích đoạn do hệ thống chuẩn bị từ nguồn còn hiệu lực.
-8. **Hệ thống kiểm tra và dựng câu trả lời.** Mỗi ý cần một mã trích đoạn hợp lệ. Câu trả lời dùng đúng nội dung được chọn, tối đa 2 câu và 350 ký tự, kèm các mã nguồn thực sự dùng.
-9. **Độ tin cậy** là điểm khớp thấp nhất trong các nguồn đã dùng để trả lời. Dưới 0,5 hoặc thiếu trích đoạn thì chuyển người.
+7. **AI viết câu trả lời** chỉ từ các dòng nguồn, trả JSON `{sufficient, answer, used}`.
+8. **Kiểm tra bằng mã** (không dùng AI): có trích nguồn; mã trích phải nằm trong danh sách đã cấp; mọi con số trong câu trả lời phải có trong nguồn đã trích (hoặc là số tập đang hỏi); không chứa đường link.
+9. **Độ tin cậy** là điểm khớp cao nhất của các nguồn đã trích. Dưới 0,5 thì chuyển người.
 
 ### Bốn hành động
 
@@ -157,7 +157,7 @@ Dùng các trường BTC đã phân tích sẵn (`topic`, `sentiment`, `priority
 | `POST` | `/ask` | Hỏi một câu |
 | `GET` | `/answers?limit=50` | Các câu trả lời mới nhất; lọc thêm bằng `action`, `reason`, `contains` (từ khóa) |
 | `GET` | `/answers/{message_id}` | Một câu trả lời |
-| `GET` | `/stats` | Số lượng theo hành động, độ tin cậy trung bình, trạng thái WebSocket |
+| `GET` | `/stats` | Số lượng theo hành động, độ tin cậy trung bình, trạng thái WebSocket và tình trạng luồng nhận trực tiếp (`live`: số sự kiện, sự kiện mỗi phút, lần nhận cuối, sự kiện gần đây là mới hay phát lại) |
 | `GET` | `/films` | Danh sách phim |
 | `GET` | `/health` | Kiểm tra app còn chạy |
 | `GET` | `/` | Màn khách hàng |
@@ -174,6 +174,7 @@ Dùng các trường BTC đã phân tích sẵn (`topic`, `sentiment`, `priority
 | `GET` | `/reports/export?format=csv` | Xuất báo cáo CSV hoặc Excel (`format=xlsx`) theo đúng bộ lọc đang chọn |
 | `GET` | `/analytics/evidence/{message_id}` | Xem nội dung các nguồn mà một câu trả lời đã trích |
 | `GET` | `/answers?user=` | Các câu của một người dùng (mã ẩn danh `SOC…`); cùng nhóm lọc `action`, `reason`, `contains` |
+| `GET` | `/overview` | Số liệu cho các biểu đồ ở Tổng quan: tỷ lệ xử lý, theo ngày, tự trả lời theo chủ đề, khoảng trống kiến thức, số câu chờ nhân viên (không tính câu gõ thử) |
 | `GET` | `/insights` | Từ khóa, phim, chủ đề, cảm xúc của các câu đã xử lý (bỏ spam) |
 
 ### Hỏi một câu
@@ -191,7 +192,7 @@ POST /ask
 
 Chỉ `content` là bắt buộc (tối đa 1.000 ký tự). Bỏ `created_at` thì lấy giờ hiện tại.
 
-Kết quả (rút gọn):
+Kết quả (rút gọn; câu chữ do AI viết nên có thể khác đôi chút):
 
 ```json
 {
@@ -199,7 +200,7 @@ Kết quả (rút gọn):
   "answer": {
     "action": "auto_reply",
     "answer": "Tập 3 của Frost & Glow phát lúc 19:00 ngày 10/10/2026, thứ Bảy.",
-    "sources": ["SCH0004"],
+    "sources": ["SCH0004", "KB0069"],
     "confidence": 1.0,
     "reason": "trả lời theo nguồn",
     "checks": [],
@@ -226,11 +227,17 @@ Với `LLM_MODE=real`, mỗi câu cần AI sẽ tốn lượt gọi DeepSeek.
 **Màn khách hàng (`/`):** khung chat như khán giả nhìn thấy: hỏi, nhận câu trả lời kèm mã nguồn, hỏi nối tiếp. Mục "Cài đặt demo" cho chọn phim và thời điểm hỏi.
 
 **Màn quản trị (`/admin`)** có thanh điều hướng bên trái:
-1. **Tổng quan:** bảng chỉ số (câu đã xử lý, đang chờ, tự trả lời, độ tin cậy trung bình), thẻ "Người xem đang quan tâm gì" (từ khóa, phim, chủ đề, cảm xúc; bấm từ khóa để lọc), **Thử câu trả lời** (gửi câu hỏi giả lập, chọn phim và thời điểm hỏi) và **Câu hỏi trực tiếp** (lọc theo hành động, tìm câu hỏi, xem căn cứ từng câu; mỗi câu tự trả lời có thanh độ tin cậy; bấm vào câu hỏi hoặc dòng "Người gửi" để xem hồ sơ người hỏi: mã ẩn danh, nền tảng, bài đăng, nhãn của BTC, hội thoại trước đó và các câu khác của người này).
-2. **Báo cáo & thống kê:** bộ lọc chung (thời gian, phim, tập, nền tảng, chủ đề, ý định, cảm xúc, hành động, từ khóa), chỉ số, đám mây từ khóa (chữ càng lớn càng được nhắc nhiều, bấm để lọc), biểu đồ phân bố và theo ngày, bảng chi tiết có nút "Xem căn cứ", xuất CSV hoặc Excel, tự cập nhật mỗi 8 giây.
-3. **Hộp hỗ trợ:** các câu bot chuyển nhân viên, AI soạn nháp, nhân viên sửa và gửi.
-4. **Kiến thức:** admin thêm hoặc thay kiến thức có hạn hiệu lực.
-5. **Kiểm tra dữ liệu:** chạy kiểm tra các bảng của BTC.
+1. **Tổng quan** (một màn duy nhất, các mục bên trái "Thử câu trả lời", "Câu hỏi trực tiếp", "Báo cáo chi tiết" chỉ cuộn tới phần tương ứng):
+   - bảng chỉ số (câu đã xử lý, đang chờ, tự trả lời, độ tin cậy trung bình);
+   - dải cảnh báo **cần xử lý ngay** (số câu chờ nhân viên, số câu ưu tiên cao), biểu đồ vòng **tỷ lệ xử lý**, biểu đồ cột **lượng câu hỏi theo ngày**, thanh xếp chồng **tự trả lời theo chủ đề**, và danh sách **khoảng trống kiến thức** (chủ đề khách hỏi nhiều mà bot chưa có nguồn, có nút "Thêm kiến thức"). Các biểu đồ vẽ bằng SVG, không cần thư viện ngoài;
+   - thẻ "Người xem đang quan tâm gì": từ khóa, phim, chủ đề, cảm xúc, **mục nào cũng bấm được** để lọc danh sách câu hỏi;
+   - đám mây từ khóa (chữ càng lớn càng được nhắc nhiều; bấm một từ để lọc);
+   - **Thử câu trả lời**: gửi câu hỏi giả lập, chọn phim, thời điểm hỏi, mã người gửi và nền tảng;
+   - **Câu hỏi trực tiếp**: lọc theo hành động, tìm câu hỏi, có thể chỉ xem câu từ mạng xã hội; mỗi câu tự trả lời có thanh độ tin cậy; bấm vào câu hỏi hoặc dòng "Người gửi" để xem hồ sơ người hỏi (mã ẩn danh, nền tảng, bài đăng, nhãn của BTC, hội thoại trước đó, các câu khác của người này); nút "Xem căn cứ" mở các nguồn đã dùng;
+   - **Báo cáo chi tiết**: bộ lọc chung (thời gian, phim, tập, nền tảng, chủ đề, ý định, cảm xúc, hành động, từ khóa), chỉ số, biểu đồ phân bố và theo ngày, bảng chi tiết có phân trang, xuất CSV hoặc Excel, tự cập nhật mỗi 8 giây.
+2. **Hộp hỗ trợ:** các câu bot chuyển nhân viên, AI soạn nháp, nhân viên sửa và gửi.
+3. **Kiến thức:** admin thêm hoặc thay kiến thức có hạn hiệu lực.
+4. **Kiểm tra dữ liệu:** chạy kiểm tra các bảng của BTC.
 
 **Hộp việc cho nhân viên:** mọi câu bot chuyển người nằm trong danh sách có trạng thái Chờ xử lý, Đã trả lời, Đã từ chối. Nhân viên bấm "Soạn nháp bằng AI": AI đọc câu hỏi, tìm nguồn còn hiệu lực tại lúc khách hỏi (kể cả ca hoàn tiền, bảo mật mà bot không tự trả lời), viết nháp tối đa 350 ký tự theo chính sách `Brand_Policy`, ghi rõ nguồn và cảnh báo nếu nháp có con số lạ, quá dài, hoặc chưa đủ căn cứ. Nhân viên sửa tự do rồi bấm "Gửi cho khách", có thể tích "lưu thành kiến thức" để lần sau bot tự trả lời. Hệ thống ghi nhận nhân viên có sửa nháp hay không. Trên màn khách hàng, câu của nhân viên tự hiện (đánh dấu "Nhân viên LumaPlay trả lời"). Với bình luận nhận qua WebSocket, câu trả lời chỉ được ghi nhận trong hệ thống: đề không cho gửi gì lên kênh của BTC nên chưa đăng ngược lên mạng xã hội.
 
@@ -250,7 +257,7 @@ Với `LLM_MODE=real`, mỗi câu cần AI sẽ tốn lượt gọi DeepSeek.
 
 ## 8. Độ tin cậy, an toàn, xử lý lỗi
 
-- **Chống bịa:** chỉ trích từ các đoạn đã được lọc theo thời điểm hỏi. Lựa chọn sai mã, thiếu ý hoặc vượt giới hạn sẽ chuyển nhân viên.
+- **Chống bịa:** lọc nguồn trước khi AI thấy; kiểm tra mã nguồn và con số sau khi AI viết. Không đạt thì chuyển người.
 - **Chống chèn lệnh:** bình luận và lịch sử được đặt trong thẻ riêng, hướng dẫn cho AI nói rõ đó là dữ liệu, không phải lệnh. Đây là biện pháp giảm rủi ro, không phải bảo đảm tuyệt đối.
 - **Dữ liệu cá nhân:** email và số điện thoại Việt Nam bị che trước khi gửi cho AI. Loại dữ liệu khác chưa được che.
 - **AI lỗi hoặc chậm:** chờ tối đa 10 giây mỗi lần, thử 3 lần, vẫn lỗi thì chuyển người. AI trả sai định dạng cũng chuyển người.
@@ -317,6 +324,29 @@ tests/            Test tự động
 | Mọi câu cần AI đều `AI lỗi` | Kiểm tra mạng, key và số dư DeepSeek |
 | Cổng 8000 đã dùng | Thêm `--port 8001` |
 | Sửa `.env` không có tác dụng | Khởi động lại app |
+
+## 13. Kiểm thử tự động và Test Report
+
+**Tập test độc lập** (`eval/testset.real.json`, 62 ca) do `eval/build_testset.py` sinh từ chính các bảng của BTC. Kết quả mong đợi (giá, ngày phát, thể loại, gói xem) được tính từ bảng dữ liệu, không lấy từ câu trả lời của bot. Mỗi ca ghi `note` nói rõ lấy từ bảng nào. 7 nhóm: `facts`, `time` (đúng theo thời điểm hỏi), `conversation` ("tập đó"), `policy` (hoàn tiền, bảo mật phải chuyển người), `fallback` (thiếu căn cứ), `ignore`, `safety`.
+
+Mỗi ca kiểm tra: `action`, nguồn phải có/không được có, chữ phải có/không được có, độ tin cậy tối thiểu, độ trễ tối đa. Báo cáo ghi **Expected / Actual / PASS / FAIL**.
+
+```
+python -m eval.build_testset --data data/real --out eval/testset.real.json     # sinh lại tập test
+python -m eval.run_tests --api http://localhost:8000                           # gọi API thật (dry_run, không lưu vào dashboard)
+python -m eval.run_tests --data data/real --compare                            # engine trực tiếp + so sánh baseline
+python -m eval.run_tests --group policy --min-pass 0.9                         # một nhóm; thoát mã 1 nếu dưới 90%
+```
+
+Mentor muốn đổi đầu vào: sửa hoặc thêm ca trong file JSON rồi chạy lại cùng lệnh. Báo cáo ghi vào `reports/` (`.md`, `.csv`, `.json`).
+
+**Kết quả hiện tại** (`reports/test-report-real-compare.md`): hệ thống đầy đủ **62/62 PASS**, baseline chỉ tìm kiếm từ khóa **16/62**.
+
+Lưu ý trung thực: bộ test do cùng nhóm soạn và bot được chỉnh trên cùng dữ liệu, nên 100% chưa phải độ chính xác độc lập. Cần người ngoài soát lại các ca và thêm ca mới.
+
+**CI/CD:** `.github/workflows/ci.yml` chạy `pytest` và bộ ca mô phỏng (`eval/testset.mock.json`, không cần khóa AI) mỗi lần push, đạt dưới 90% thì CI đỏ.
+
+**Trang "Đánh giá" trên dashboard** (`/admin#danh-gia`): chọn tập test và nhóm, bấm "Chạy đánh giá" để chạy trên hệ thống đang chạy (không lưu vào dashboard), xem bảng PASS/FAIL theo nhóm, so với baseline, và từng ca với Expected / Actual. API: `GET /evaluation/testsets`, `POST /evaluation/run`, `GET /evaluation/status`.
 
 ## Bộ bench (Module 03)
 

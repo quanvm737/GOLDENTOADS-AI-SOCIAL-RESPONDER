@@ -52,7 +52,8 @@ def test_pending_work_processed_on_start(tmp_path):
 
 def test_two_screens_served(tmp_path):
     with client(tmp_path) as c:
-        assert "hỗ trợ khán giả" in c.get("/").text.lower()
+        page = c.get("/").text
+        assert "LumaPlay" in page and "/ask" in page
         assert 'id="report-filter"' in c.get("/admin").text
 
 
@@ -105,3 +106,13 @@ def test_filtered_analytics_exports_and_evidence(tmp_path):
     assert evidence['evidence'][0]['records'][0]['time_eligible'] is False
     assert evidence['evidence'][1]['found'] is False
     assert c.get('/analytics?film_id=missing').json()['summary']['total'] == 0
+
+
+def test_answers_can_be_filtered_by_sender(tmp_path):
+    store = Store(tmp_path / "s.db")
+    from app.models import Question
+    for mid, user in (("S1", "SOC1"), ("S2", "SOC2")):
+        store.save_answer(Question(message_id=mid, content="hi", created_at="2026-10-23 10:00:00", user_id=user),
+                          Answer(message_id=mid, action="auto_reply"))
+    with client(tmp_path, store) as c:
+        assert [r["question"]["message_id"] for r in c.get("/answers?user=SOC2").json()] == ["S2"]

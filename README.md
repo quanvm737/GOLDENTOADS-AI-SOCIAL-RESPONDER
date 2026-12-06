@@ -173,6 +173,7 @@ Dùng các trường BTC đã phân tích sẵn (`topic`, `sentiment`, `priority
 | `GET` | `/analytics` | Thống kê và danh sách có phân trang; lọc theo thời gian, phim, tập, nền tảng, chủ đề, ý định, cảm xúc, hành động, nhãn social, từ khóa |
 | `GET` | `/reports/export?format=csv` | Xuất báo cáo CSV hoặc Excel (`format=xlsx`) theo đúng bộ lọc đang chọn |
 | `GET` | `/analytics/evidence/{message_id}` | Xem nội dung các nguồn mà một câu trả lời đã trích |
+| `GET` | `/answers?user=` | Các câu của một người dùng (mã ẩn danh `SOC…`); cùng nhóm lọc `action`, `reason`, `contains` |
 | `GET` | `/insights` | Từ khóa, phim, chủ đề, cảm xúc của các câu đã xử lý (bỏ spam) |
 
 ### Hỏi một câu
@@ -224,10 +225,10 @@ Với `LLM_MODE=real`, mỗi câu cần AI sẽ tốn lượt gọi DeepSeek.
 
 **Màn khách hàng (`/`):** khung chat như khán giả nhìn thấy: hỏi, nhận câu trả lời kèm mã nguồn, hỏi nối tiếp. Mục "Cài đặt demo" cho chọn phim và thời điểm hỏi.
 
-**Màn quản trị (`/admin`)** gồm 5 mục:
-1. **Tổng quan:** bộ lọc chung (thời gian, phim, tập, nền tảng, chủ đề, ý định, cảm xúc, hành động, từ khóa), bảng chỉ số (tổng bình luận, đã xử lý, tỷ lệ tự trả lời và chuyển hỗ trợ, độ trễ), biểu đồ phân bố và theo ngày, bảng chi tiết có nút "Xem căn cứ", xuất CSV hoặc Excel, tự cập nhật mỗi 8 giây.
-2. **Hộp hỗ trợ:** các câu bot chuyển nhân viên, AI soạn nháp, nhân viên sửa và gửi.
-3. **Luồng trực tiếp:** các câu mới nhất, đếm và lọc theo hành động và lý do, đám mây từ khóa.
+**Màn quản trị (`/admin`)** có thanh điều hướng bên trái:
+1. **Tổng quan:** bảng chỉ số (câu đã xử lý, đang chờ, tự trả lời, độ tin cậy trung bình), thẻ "Người xem đang quan tâm gì" (từ khóa, phim, chủ đề, cảm xúc; bấm từ khóa để lọc), **Thử câu trả lời** (gửi câu hỏi giả lập, chọn phim và thời điểm hỏi) và **Câu hỏi trực tiếp** (lọc theo hành động, tìm câu hỏi, xem căn cứ từng câu; mỗi câu tự trả lời có thanh độ tin cậy; bấm vào câu hỏi hoặc dòng "Người gửi" để xem hồ sơ người hỏi: mã ẩn danh, nền tảng, bài đăng, nhãn của BTC, hội thoại trước đó và các câu khác của người này).
+2. **Báo cáo & thống kê:** bộ lọc chung (thời gian, phim, tập, nền tảng, chủ đề, ý định, cảm xúc, hành động, từ khóa), chỉ số, đám mây từ khóa (chữ càng lớn càng được nhắc nhiều, bấm để lọc), biểu đồ phân bố và theo ngày, bảng chi tiết có nút "Xem căn cứ", xuất CSV hoặc Excel, tự cập nhật mỗi 8 giây.
+3. **Hộp hỗ trợ:** các câu bot chuyển nhân viên, AI soạn nháp, nhân viên sửa và gửi.
 4. **Kiến thức:** admin thêm hoặc thay kiến thức có hạn hiệu lực.
 5. **Kiểm tra dữ liệu:** chạy kiểm tra các bảng của BTC.
 

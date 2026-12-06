@@ -34,6 +34,15 @@ def stamp(value: datetime | None) -> str | None:
     return value.strftime("%Y-%m-%d %H:%M:%S") if value else None
 
 
+Why = Literal["wrong_fact", "outdated", "off_topic", "tone", "should_escalate", "other"]
+
+
+class Review(BaseModel):
+    verdict: Literal["correct", "incorrect"]
+    reason: Why | None = None                        # chỉ khi chấm sai
+    note: str | None = Field(default=None, max_length=500)
+
+
 class StaffReply(BaseModel):
     text: str = Field(default="", max_length=1000)
     status: Literal["replied", "rejected"] = "replied"
@@ -101,8 +110,32 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
 
     @app.get("/answers")
     def answers(limit: int = 50, action: str | None = None, reason: str | None = None,
-                contains: str | None = None):
-        return store.recent(max(1, min(limit, 500)), action, reason, contains)
+                contains: str | None = None, review: Literal["unrated", "reviewed", "correct", "incorrect"] | None = None,
+                user: str | None = None):
+        return store.recent(max(1, min(limit, 500)), action, reason, contains, review, user)
+
+    @app.post("/answers/{message_id}/review")
+    def review_answer(message_id: str, body: Review):
+        """Nhân viên chấm câu AI tự trả lời: đúng hay sai (kèm lý do nếu sai)."""
+        row = store.get(message_id)
+        if not row:
+            raise HTTPException(404, "Không có câu này")
+        if row["answer"]["action"] != "auto_reply":
+            raise HTTPException(422, "Chỉ chấm các câu bot tự trả lời")
+        if body.verdict == "correct" and body.reason:
+            raise HTTPException(422, "Chấm đúng thì không có lý do sai")
+        store.set_review(message_id, body.verdict, body.reason, (body.note or "").strip() or None)
+        return {"summary": store.review_summary()}
+
+    @app.delete("/answers/{message_id}/review")
+    def clear_review(message_id: str):
+        if not store.clear_review(message_id):
+            raise HTTPException(404, "Câu này chưa được chấm")
+        return {"summary": store.review_summary()}
+
+    @app.get("/reviews/summary")
+    def reviews_summary():
+        return store.review_summary()
 
     def sync_admin():
         kb = getattr(engine, "kb", None)
@@ -279,7 +312,7 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
                 meta.append([k, safe(v)])
             summary = book.create_sheet('Summary')
             for k,v in summarize_report(rows).items():
-                summary.append([k, json.dumps(v, ensure_ascii=False) if isinstance(v,dict) else v])
+                summary.append([k, json.dumps(v, ensure_ascii=False) if isinstance(v,(dict,list)) else v])
             stream = io.BytesIO()
             book.save(stream)
             content, media = stream.getvalue(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'

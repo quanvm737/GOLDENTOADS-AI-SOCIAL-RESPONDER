@@ -25,6 +25,8 @@ class Store:
                             " data TEXT, active INTEGER DEFAULT 1)")
             self.db.execute("CREATE TABLE IF NOT EXISTS staff_replies(message_id TEXT PRIMARY KEY, status TEXT,"
                             " text TEXT, ai_draft TEXT, created_at TEXT)")
+            self.db.execute("CREATE TABLE IF NOT EXISTS answer_reviews(message_id TEXT PRIMARY KEY, verdict TEXT,"
+                            " reason TEXT, note TEXT, created_at TEXT)")
             self.db.execute("CREATE TABLE IF NOT EXISTS answers(message_id TEXT PRIMARY KEY, question TEXT, answer TEXT)")
             # lần chạy trước bị tắt giữa chừng: nhả các câu đã nhận nhưng chưa trả lời
             self.db.execute("DELETE FROM claims WHERE message_id NOT IN (SELECT message_id FROM answers)")
@@ -62,24 +64,66 @@ class Store:
 
     @staticmethod
     def _row(row) -> dict:
-        return {"question": json.loads(row[0]), "answer": json.loads(row[1])}
+        review = None
+        if len(row) > 2 and row[2]:
+            review = {"verdict": row[2], "reason": row[3], "note": row[4]}
+        return {"question": json.loads(row[0]), "answer": json.loads(row[1]), "review": review}
+
+    JOINED = ("SELECT a.question, a.answer, r.verdict, r.reason, r.note FROM answers a"
+              " LEFT JOIN answer_reviews r ON r.message_id = a.message_id")
 
     def get(self, message_id: str) -> dict | None:
-        rows = self._read("SELECT question, answer FROM answers WHERE message_id=?", (message_id,))
+        rows = self._read(self.JOINED + " WHERE a.message_id=?", (message_id,))
         return self._row(rows[0]) if rows else None
 
     def recent(self, limit: int = 50, action: str | None = None, reason: str | None = None,
-               contains: str | None = None) -> list[dict]:
-        sql = "SELECT question, answer FROM answers"
-        args: tuple = ()
+               contains: str | None = None, review: str | None = None, user: str | None = None) -> list[dict]:
+        """review: unrated (câu tự trả lời chưa chấm), reviewed (đã chấm), correct hoặc incorrect."""
+        where, args = [], []
         if action:
-            sql, args = sql + " WHERE json_extract(answer, '$.action') = ?", (action,)
-        rows = [self._row(r) for r in self._read(sql + " ORDER BY rowid DESC", args)]
+            where.append("json_extract(a.answer, '$.action') = ?")
+            args.append(action)
+        if review == "unrated":
+            where.append("json_extract(a.answer, '$.action') = 'auto_reply' AND r.verdict IS NULL")
+        elif review == "reviewed":
+            where.append("r.verdict IS NOT NULL")
+        elif review in ("correct", "incorrect"):
+            where.append("r.verdict = ?")
+            args.append(review)
+        sql = self.JOINED + (" WHERE " + " AND ".join(where) if where else "") + " ORDER BY a.rowid DESC"
+        rows = [self._row(r) for r in self._read(sql, tuple(args))]
         if reason:
             rows = [r for r in rows if reason_key(r["answer"]["reason"]) == reason]
+        if user:
+            rows = [r for r in rows if r["question"].get("user_id") == user]
         if contains:
             rows = [r for r in rows if contains.lower() in r["question"]["content"].lower()]
         return rows[:limit]
+
+    def set_review(self, message_id: str, verdict: str, reason: str | None, note: str | None) -> None:
+        """Nhân viên chấm một câu AI tự trả lời là đúng hay sai; chấm lại thì thay bản cũ."""
+        self._write("INSERT OR REPLACE INTO answer_reviews VALUES(?,?,?,?,?)",
+                    (message_id, verdict, reason, note, datetime.now().isoformat(timespec="seconds")))
+
+    def clear_review(self, message_id: str) -> bool:
+        return self._write("DELETE FROM answer_reviews WHERE message_id=?", (message_id,))
+
+    def review_summary(self) -> dict:
+        auto = "json_extract(a.answer, '$.action') = 'auto_reply'"
+        auto_total = self._read(f"SELECT COUNT(*) FROM answers a WHERE {auto}")[0][0]
+        rows = self._read("SELECT r.verdict, r.reason, json_extract(a.answer, '$.confidence') FROM answers a"
+                          f" JOIN answer_reviews r ON r.message_id = a.message_id WHERE {auto}")
+        verdicts = [v for v, _, _ in rows]
+        confidence = {}
+        for name in ("correct", "incorrect"):
+            values = [c or 0 for v, _, c in rows if v == name]
+            confidence[name] = round(sum(values) / len(values), 2) if values else None
+        reasons = Counter((why or "other") for v, why, _ in rows if v == "incorrect")
+        return {"auto_total": auto_total, "reviewed": len(rows), "correct": verdicts.count("correct"),
+                "incorrect": verdicts.count("incorrect"),
+                "accuracy": round(verdicts.count("correct") / len(rows), 3) if rows else None,
+                "coverage": round(len(rows) / auto_total, 3) if auto_total else 0,
+                "reasons": dict(reasons.most_common()), "avg_confidence": confidence}
 
     def add_reply(self, message_id: str, status: str, text: str, ai_draft: str | None) -> bool:
         """Mỗi câu chỉ được nhân viên xử lý một lần (cùng message_id không nhận hai phản hồi)."""
@@ -213,6 +257,7 @@ def filter_report(rows, filters):
 
 
 def summarize_report(rows):
+    from app.insights import keywords
     import math
     from datetime import timezone, timedelta
     total = len(rows)
@@ -228,6 +273,14 @@ def summarize_report(rows):
     for r in rows:
         at = report_time(r['question'].get('created_at'))
         timeline[at.astimezone(timezone(timedelta(hours=7))).strftime('%Y-%m-%d') if at else 'Chưa xác định'] += 1
+    groups = {}
+    for row in rows:
+        if row['question'].get('spam') or row.get('topic') == 'spam' or (row.get('answer') or {}).get('reason') == 'spam':
+            continue
+        groups.setdefault(row.get('topic') or '__unknown__', []).append(row['question'].get('content', ''))
+    keyword_groups = [{'topic': topic, 'comments': len(texts),
+                       'words': keywords(texts, top=8, min_count=1)}
+                      for topic, texts in sorted(groups.items(), key=lambda item: (-len(item[1]), item[0]))]
     return {'total': total, 'processed': len(answered), 'waiting': total-len(answered),
             'events': sum(r['event_count'] for r in rows),
             'retry_events': sum(max(0, r['event_count']-1) for r in rows),
@@ -236,6 +289,10 @@ def summarize_report(rows):
             'support_pct': round(100*actions['escalate']/len(answered), 1) if answered else 0,
             'avg_latency_ms': round(sum(latencies)/len(latencies)) if latencies else 0,
             'p95_latency_ms': latencies[math.ceil(.95*len(latencies))-1] if latencies else 0,
+            'keyword_groups': keyword_groups,
+            'keywords': keywords([r['question'].get('content', '') for r in rows
+                                  if not r['question'].get('spam') and r.get('topic') != 'spam'
+                                  and (r.get('answer') or {}).get('reason') != 'spam']),
             'distributions': {key: dict(Counter(r.get(key) or 'Chưa xác định' for r in rows))
                               for key in ('action','platform','topic','intent','sentiment','social_label','film_id','episode')},
             'confidence': dict(confidence), 'timeline': dict(sorted(timeline.items())),

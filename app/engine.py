@@ -3,7 +3,7 @@ import time
 from app.knowledge import KnowledgeBase
 from app.llm import LLMError, get_llm
 from app.models import Answer, Question, Source
-from app.respond import check, generate
+from app.respond import check, draft, generate, numbers
 from app.understand import analyze, asks_about_film
 
 ESCALATE = "LumaPlay đã ghi nhận và chuyển câu hỏi của bạn đến nhân viên hỗ trợ."
@@ -23,6 +23,24 @@ class Engine:
         result.steps = steps
         result.latency_ms = int((time.perf_counter() - start) * 1000)
         return result
+
+    def draft(self, q: Question) -> dict:
+        """Nháp cho nhân viên duyệt. Khác answer(): ca nhạy cảm cũng được soạn, và luôn cần người xem trước khi gửi."""
+        intent = analyze(q, self.kb)
+        sources = _draft_sources(self.kb, q, intent)
+        data = draft(q, sources, self.llm)
+        by_code = {s.code: s for s in sources}
+        used = [c for c in data["used"] if c in by_code]
+        text = data["draft"]
+        # Con số chính khách nêu (vd "phần 2") được phép lặp lại trong nháp
+        asked = numbers(q.content) | ({intent.episode} if intent.episode else set())
+        warnings = [p for p in check(text, used or list(by_code), sources, None)
+                    if p not in ("không trích nguồn nào", "câu trả lời trống")
+                    and not (p.startswith("số không có trong nguồn: ") and int(p.rsplit(": ", 1)[1]) in asked)]
+        if len(text) > 350:
+            warnings.append(f"dài {len(text)} ký tự, chính sách POL007 giới hạn 350")
+        return {"draft": text, "enough": data["enough"], "sources": used, "warnings": warnings,
+                "offered": [s.code for s in sources]}
 
     def _decide(self, q: Question, log) -> Answer:
         def out(action, reason, answer=None, **kw):
@@ -74,6 +92,19 @@ class Engine:
             return out("escalate", "độ tin cậy thấp", ESCALATE, confidence=confidence, llm_calls=1)
         return out("auto_reply", "trả lời theo nguồn", data["answer"],
                    sources=[s.code for s in used], confidence=confidence, llm_calls=1)
+
+
+def _draft_sources(kb: KnowledgeBase, q: Question, intent) -> list[Source]:
+    film_id = intent.film_id or kb.find_film(q.film_id, q.content)
+    if intent.kind == "schedule" and film_id:
+        sources = kb.schedule(film_id, intent.episode, q.created_at)
+    else:
+        sources = kb.search(q.content, film_id, q.created_at, topic=intent.topic or q.topic)
+        info = kb.film_info(film_id, need_runtime=intent.kind == "duration") if film_id else None
+        if info and (intent.kind == "duration" or asks_about_film(q.content)):
+            sources.insert(0, info)
+    policy = kb.policy(intent.topic or q.topic or "")
+    return sources + ([policy] if policy else [])
 
 
 def build_engine(settings) -> Engine:

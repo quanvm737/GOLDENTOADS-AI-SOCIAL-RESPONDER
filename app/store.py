@@ -1,6 +1,7 @@
 import json
 import sqlite3
 import threading
+from datetime import datetime
 from collections import Counter
 from pathlib import Path
 
@@ -20,6 +21,10 @@ class Store:
         with self.lock, self.db:
             self.db.execute("CREATE TABLE IF NOT EXISTS events(event_id TEXT PRIMARY KEY, message_id TEXT, raw TEXT)")
             self.db.execute("CREATE TABLE IF NOT EXISTS claims(message_id TEXT PRIMARY KEY)")
+            self.db.execute("CREATE TABLE IF NOT EXISTS admin_knowledge(id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                            " data TEXT, active INTEGER DEFAULT 1)")
+            self.db.execute("CREATE TABLE IF NOT EXISTS staff_replies(message_id TEXT PRIMARY KEY, status TEXT,"
+                            " text TEXT, ai_draft TEXT, created_at TEXT)")
             self.db.execute("CREATE TABLE IF NOT EXISTS answers(message_id TEXT PRIMARY KEY, question TEXT, answer TEXT)")
             # lần chạy trước bị tắt giữa chừng: nhả các câu đã nhận nhưng chưa trả lời
             self.db.execute("DELETE FROM claims WHERE message_id NOT IN (SELECT message_id FROM answers)")
@@ -76,6 +81,50 @@ class Store:
             rows = [r for r in rows if contains.lower() in r["question"]["content"].lower()]
         return rows[:limit]
 
+    def add_reply(self, message_id: str, status: str, text: str, ai_draft: str | None) -> bool:
+        """Mỗi câu chỉ được nhân viên xử lý một lần (cùng message_id không nhận hai phản hồi)."""
+        return self._write("INSERT OR IGNORE INTO staff_replies VALUES(?,?,?,?,?)",
+                           (message_id, status, text, ai_draft, datetime.now().isoformat(timespec="seconds")))
+
+    def get_reply(self, message_id: str) -> dict | None:
+        rows = self._read("SELECT status, text, ai_draft, created_at FROM staff_replies WHERE message_id=?", (message_id,))
+        return self._reply(rows[0]) if rows else None
+
+    @staticmethod
+    def _reply(row) -> dict:
+        status, text, draft, at = row
+        return {"status": status, "text": text, "created_at": at, "edited": draft is not None and text != draft}
+
+    def inbox(self, status: str | None = None, limit: int = 100) -> dict:
+        """Các câu bot chuyển nhân viên, kèm trạng thái: pending (chờ), replied, rejected."""
+        base = ("FROM answers a LEFT JOIN staff_replies r ON r.message_id = a.message_id"
+                " WHERE json_extract(a.answer, '$.action') = 'escalate'")
+        counts = {"pending": 0, "replied": 0, "rejected": 0}
+        counts.update(dict(self._read(f"SELECT COALESCE(r.status, 'pending'), COUNT(*) {base} GROUP BY 1")))
+        where, args = ("", ()) if not status else (" AND COALESCE(r.status, 'pending') = ?", (status,))
+        rows = self._read(f"SELECT a.question, a.answer, r.status, r.text, r.ai_draft, r.created_at {base}{where}"
+                          " ORDER BY a.rowid DESC LIMIT ?", (*args, limit))
+        items = [{"question": json.loads(q), "answer": json.loads(a), "status": st or "pending",
+                  "reply": self._reply((st, text, draft, at)) if st else None} for q, a, st, text, draft, at in rows]
+        return {"counts": counts, "items": items}
+
+    def add_admin(self, data: dict) -> str:
+        with self.lock, self.db:
+            cur = self.db.execute("INSERT INTO admin_knowledge(data) VALUES(?)", (json.dumps(data, ensure_ascii=False),))
+            return f"ADM-{cur.lastrowid:03d}"
+
+    def list_admin(self) -> list[dict]:
+        rows = self._read("SELECT id, data FROM admin_knowledge WHERE active=1 ORDER BY id")
+        return [{"code": f"ADM-{i:03d}", **json.loads(d)} for i, d in rows]
+
+    def remove_admin(self, code: str) -> bool:
+        """Chỉ tắt, không xóa hẳn: mã ADM đã từng được trích trong câu trả lời vẫn tra lại được."""
+        try:
+            number = int(code.removeprefix("ADM-"))
+        except ValueError:
+            return False
+        return self._write("UPDATE admin_knowledge SET active=0 WHERE id=? AND active=1", (number,))
+
     def stats(self) -> dict:
         answers = [json.loads(r[0]) for r in self._read("SELECT answer FROM answers")]
         by_reason: dict[str, dict[str, int]] = {}
@@ -89,3 +138,105 @@ class Store:
                 "by_action": dict(Counter(a["action"] for a in answers)),
                 "by_reason": by_reason,
                 "avg_confidence": round(sum(replied) / len(replied), 2) if replied else 0}
+
+    def analytics_rows(self) -> list[dict]:
+        """One row per business message; keep event count separate from responses."""
+        import re
+        with self.lock:
+            events = self.db.execute("SELECT raw FROM events ORDER BY rowid").fetchall()
+            answers = self.db.execute("SELECT question, answer FROM answers").fetchall()
+            replies = dict(self.db.execute("SELECT message_id, status FROM staff_replies").fetchall())
+        grouped = {}
+        for (raw,) in events:
+            try:
+                event = json.loads(raw)
+                p = event.get('payload') or {}
+                mid = p.get('message_id') or event.get('business_event_id')
+                if not mid:
+                    continue
+                row = grouped.setdefault(mid, {'question': p, 'answer': None, 'event_count': 0, 'raw_labels': p})
+                row['event_count'] += 1
+            except (ValueError, TypeError, AttributeError):
+                continue
+        for question, answer in answers:
+            q, a = json.loads(question), json.loads(answer)
+            row = grouped.setdefault(q['message_id'], {'event_count': 0, 'raw_labels': {}})
+            row.update(question=q, answer=a)
+        result = []
+        for mid, row in grouped.items():
+            q, raw, a = row['question'], row.pop('raw_labels'), row['answer'] or {}
+            episode = raw.get('episode_number') or raw.get('episode_no')
+            origin = 'input' if episode is not None else 'unknown'
+            if episode is None:
+                match = re.search(r'\btập\s*(\d+)', q.get('content') or '', re.I)
+                if match:
+                    episode, origin = match[1], 'text'
+            # Do not infer intent from topic, or resolve anaphora without the engine.
+            row.update(message_id=mid, film_id=q.get('film_id') or '', episode=str(episode or ''),
+                       episode_origin=origin, platform=q.get('platform') or '', topic=q.get('topic') or '',
+                       sentiment=q.get('sentiment') or '', intent=str(raw.get('intent') or ''),
+                       social_label=str(raw.get('social_label') or raw.get('social_type') or ''),
+                       action=a.get('action') or 'pending',
+                       status=replies.get(mid, 'pending' if a.get('action') == 'escalate' else ('processed' if a else 'waiting')),
+                       label_origin='input_event' if row['event_count'] else 'manual_input')
+            result.append(row)
+        return sorted(result, key=lambda r: str(r['question'].get('created_at') or ''), reverse=True)
+
+
+def report_time(value):
+    """Compare zoned and naive input consistently; naive values are Vietnam time."""
+    from datetime import timezone, timedelta
+    if not value:
+        return None
+    try:
+        t = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+        return t.replace(tzinfo=timezone(timedelta(hours=7))) if t.tzinfo is None else t
+    except ValueError:
+        return None
+
+
+def filter_report(rows, filters):
+    start, end = report_time(filters.get('start')), report_time(filters.get('end'))
+    out = []
+    for row in rows:
+        at = report_time(row['question'].get('created_at'))
+        if (start and (not at or at < start)) or (end and (not at or at > end)):
+            continue
+        if any(filters.get(key) and (row.get(key) or '__unknown__') != filters[key]
+               for key in ('film_id', 'episode', 'platform', 'topic', 'intent', 'sentiment', 'action', 'social_label')):
+            continue
+        needle = (filters.get('search') or '').casefold()
+        if needle and needle not in (row['message_id'] + ' ' + row['question'].get('content', '') + ' ' + str((row['answer'] or {}).get('answer') or '')).casefold():
+            continue
+        out.append(row)
+    return out
+
+
+def summarize_report(rows):
+    import math
+    from datetime import timezone, timedelta
+    total = len(rows)
+    answered = [r for r in rows if r['answer']]
+    actions = Counter(r['action'] for r in rows)
+    latencies = sorted(r['answer'].get('latency_ms', 0) for r in answered)
+    confidence = Counter()
+    for r in answered:
+        if r['action'] == 'auto_reply':
+            v = r['answer'].get('confidence', 0)
+            confidence['< 0.5' if v < .5 else '0.5 – <0.8' if v < .8 else '0.8 – 1.0'] += 1
+    timeline = Counter()
+    for r in rows:
+        at = report_time(r['question'].get('created_at'))
+        timeline[at.astimezone(timezone(timedelta(hours=7))).strftime('%Y-%m-%d') if at else 'Chưa xác định'] += 1
+    return {'total': total, 'processed': len(answered), 'waiting': total-len(answered),
+            'events': sum(r['event_count'] for r in rows),
+            'retry_events': sum(max(0, r['event_count']-1) for r in rows),
+            'support_pending': sum(r['action']=='escalate' and r['status']=='pending' for r in rows),
+            'auto_reply_pct': round(100*actions['auto_reply']/len(answered), 1) if answered else 0,
+            'support_pct': round(100*actions['escalate']/len(answered), 1) if answered else 0,
+            'avg_latency_ms': round(sum(latencies)/len(latencies)) if latencies else 0,
+            'p95_latency_ms': latencies[math.ceil(.95*len(latencies))-1] if latencies else 0,
+            'distributions': {key: dict(Counter(r.get(key) or 'Chưa xác định' for r in rows))
+                              for key in ('action','platform','topic','intent','sentiment','social_label','film_id','episode')},
+            'confidence': dict(confidence), 'timeline': dict(sorted(timeline.items())),
+            'handoff_reasons': dict(Counter(reason_key(r['answer'].get('reason')) for r in answered if r['action']=='escalate'))}

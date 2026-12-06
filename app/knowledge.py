@@ -106,12 +106,33 @@ class KnowledgeBase:
     def __init__(self, films, schedules, entries, policies):
         self.films = films
         self.schedules = schedules
-        self.entries = entries
+        self.base_entries = entries          # từ file của BTC, không bao giờ bị sửa
         self.policy_rows = policies
-        self.df: dict[str, int] = {}
+        self.data_dir = ""
+        self._use(entries)
+
+    def _use(self, entries) -> None:
+        df: dict[str, int] = {}
         for e in entries:
             for w in e["words"]:
-                self.df[w] = self.df.get(w, 0) + 1
+                df[w] = df.get(w, 0) + 1
+        self.df, self.entries = df, entries
+
+    def set_admin(self, rows: list[dict]) -> None:
+        """Gộp kiến thức do admin thêm vào bản gốc. Gọi lại với danh sách mới là thay hẳn lớp admin.
+        Dòng có `replaces` làm nguồn cũ hết hiệu lực đúng lúc dòng mới bắt đầu; trước đó nguồn cũ vẫn đúng."""
+        entries = [dict(e) for e in self.base_entries]
+        by_code = {e["code"]: e for e in entries}
+        for r in rows:
+            start, end = when(r.get("valid_from")), when(r.get("valid_to"))
+            old = by_code.get(r.get("replaces") or "")
+            if old and start and (old["valid_to"] is None or old["valid_to"] > start):
+                old["valid_to"] = start
+            e = _entry(r["code"], "Admin", r.get("film_id") or None, r.get("topic") or "", r["title"],
+                       f"{r['title']} {r['content']}", f"Hỏi: {r['title']}. Đáp: {r['content']}", start, end)
+            entries.append(e)
+            by_code[e["code"]] = e
+        self._use(entries)
 
     @classmethod
     def load(cls, data_dir) -> "KnowledgeBase":
@@ -124,6 +145,7 @@ class KnowledgeBase:
         schedules = [_schedule_row(r, numbers) for r in _read(d / "schedule_history.csv")]
         kb = cls(films, schedules, entries, _read(d / "brand_policy.csv"))
         kb.name = d.name
+        kb.data_dir = str(d)
         return kb
 
     def find_film(self, film_id: str | None, text: str) -> str | None:

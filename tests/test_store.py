@@ -66,3 +66,25 @@ def test_recent_filters_by_action_and_reason(tmp_path):
 def test_recent_filters_by_word(tmp_path):
     s = fill(tmp_path)
     assert [r["question"]["content"] for r in s.recent(50, contains="Q3")] == ["q3"]
+
+
+def test_analytics_deduplicates_and_preserves_unknown_labels(tmp_path):
+    from app.store import filter_report, summarize_report
+    s = Store(tmp_path / 'report.db')
+    first = event('E1', 'M1')
+    first['payload'].update(film_id='F1', platform='web', topic='pricing', content='tập 3')
+    second = {**first, 'event_id': 'E2'}
+    s.save_event(first)
+    s.save_event(second)
+    s.save_event(event('E3', 'M2'))
+    q = Question.from_event(first)
+    s.save_answer(q, Answer(message_id='M1', action='auto_reply', confidence=.8, latency_ms=100))
+    rows = s.analytics_rows()
+    assert len(rows) == 2
+    summary = summarize_report(rows)
+    assert (summary['total'], summary['events'], summary['retry_events'], summary['waiting']) == (2, 3, 1, 1)
+    filtered = filter_report(rows, {'film_id':'F1', 'episode':'3', 'start':'2026-10-23T03:00:00Z', 'end':'2026-10-23T10:00:00'})
+    assert len(filtered) == 1 and filtered[0]['intent'] == ''
+    assert filtered[0]['episode_origin'] == 'text'
+    assert summarize_report(filtered)['auto_reply_pct'] == 100
+    assert filter_report(rows, {'platform':'__unknown__'})[0]['message_id'] == 'M2'

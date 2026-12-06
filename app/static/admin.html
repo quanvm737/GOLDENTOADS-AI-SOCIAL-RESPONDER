@@ -2,54 +2,66 @@
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LumaPlay · Quản trị</title>
 <style>
-:root{--bg:#0f1220;--card:#1a1f33;--line:#2c3354;--text:#e8eaf6;--mute:#9aa3c7;--accent:#7c8cff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Segoe UI,sans-serif}
-header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:14px 22px;border-bottom:1px solid var(--line)}
-h1{margin:0;font-size:19px}h2{margin:0 0 10px;font-size:15px}.mute{color:var(--mute);font-size:13px}
-main{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;padding:16px 22px}
-@media(max-width:850px){main{grid-template-columns:1fr}}
-section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
-label{display:block;margin:10px 0 4px;font-size:13px;color:var(--mute)}
-input,textarea,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
-button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer;margin-top:12px}
-button.sample{background:transparent;border:1px solid var(--line);color:var(--text);font-size:12px;padding:5px 9px;margin:6px 6px 0 0}
-.badge{display:inline-block;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:600;color:#0f1220}
-.auto_reply{background:#6ee7a8}.ask_clarify{background:#fcd34d}.escalate{background:#fda4af}.ignore{background:#9aa3c7}
-.item{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.src{color:var(--accent);font-family:ui-monospace,Consolas,monospace;font-size:13px}
-.stats{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}.stats div{background:var(--bg);border-radius:8px;padding:6px 12px;border:1px solid transparent}
-.stats .pick{cursor:pointer}.stats .pick:hover{border-color:var(--line)}.stats .on{border-color:var(--accent)}.stats.reasons div{font-size:13px;padding:3px 10px}
-#cloud{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 14px;padding:10px 4px;line-height:1.15}
-#cloud span{cursor:pointer;font-weight:700;transition:opacity .15s}#cloud span:hover{opacity:.6}#cloud .on{text-decoration:underline}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:10px}
-.bar{position:relative;margin:4px 0;padding:3px 8px;border-radius:6px;background:var(--bg);font-size:13px;overflow:hidden}
-.bar i{position:absolute;inset:0 auto 0 0;background:var(--line);opacity:.8}.bar b{position:relative;font-weight:500}
+:root{color-scheme:dark;--bg:#101714;--card:#18211d;--line:#2d3b33;--text:#edf2e9;--mute:#acbbae;--accent:#d8ed9a;--ink:#23301d}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.6 'Segoe UI',sans-serif}a{color:var(--accent)}button,a,input,textarea,select{outline-offset:5px}
+header{min-height:78px;padding:18px 32px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:18px;flex-wrap:wrap}.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--text)}.brand strong{font-size:23px;letter-spacing:-1px}.brand .mark{width:35px;height:35px;border-radius:50%;background:var(--accent);color:var(--ink);display:grid;place-items:center}.brand .label{font-size:11px;letter-spacing:1.6px;color:var(--mute);border-left:1px solid var(--line);padding-left:14px;margin-left:8px}.header-info{display:flex;gap:10px 18px;flex-wrap:wrap;font-size:12px;align-items:center}.header-info #conn{border:1px solid var(--line);padding:3px 10px;border-radius:20px}
+.intro{max-width:1480px;margin:0 auto;padding:32px 32px 22px;display:flex;justify-content:space-between;gap:20px;align-items:end}.eyebrow{font-size:10px;font-weight:650;letter-spacing:2px;text-transform:uppercase;color:var(--accent)}h1{font:normal clamp(30px,3vw,43px)/1.2 Georgia,serif;letter-spacing:-1px;margin:8px 0}.intro p{margin:8px 0 0;color:var(--mute);font-size:13px}.intro-note{max-width:270px;font-size:12px;color:var(--mute);border-left:2px solid var(--accent);padding-left:14px}
+.nav-wrap{position:sticky;top:0;z-index:4;background:var(--bg);border-bottom:1px solid var(--line)}.section-nav{max-width:1480px;margin:auto;display:flex;gap:8px;padding:10px 32px;overflow-x:auto}.section-nav a{padding:7px 13px;border:1px solid var(--line);border-radius:8px;text-decoration:none;white-space:nowrap;color:var(--mute);font-size:12px}.section-nav a:hover,.section-nav a:focus-visible{color:var(--accent);border-color:var(--accent);background:var(--card)}
+main{max-width:1480px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:20px;padding:24px 32px 48px}section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px;min-width:0;scroll-margin-top:80px}h2{margin:0 0 14px;font-size:17px;font-weight:550;letter-spacing:-.3px}h2 .mute{display:inline-block;font-weight:400;letter-spacing:0}.mute{color:var(--mute);font-size:12px}.cols h2{font-size:13px;color:var(--mute);margin-bottom:12px}.cols>div{padding:18px;background:var(--bg);border:1px solid var(--line);border-radius:10px;min-width:0}
+label{display:block;margin:14px 0 6px;font-size:12px;color:var(--mute)}input,textarea,select{width:100%;min-width:0;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px 12px;font:inherit}input:focus,textarea:focus,select:focus{outline:1px solid var(--accent);border-color:var(--accent)}textarea{resize:vertical}input[type=checkbox]{accent-color:var(--accent)}
+button{background:var(--accent);color:var(--ink);border:1px solid var(--accent);border-radius:9px;padding:9px 16px;font:inherit;font-weight:550;cursor:pointer;margin-top:12px;transition:background .15s,border-color .15s}button:hover:not(:disabled){background:#e7f7ba}button:disabled{opacity:.5;cursor:wait}button.sample,button.small{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:400;font-size:12px}button.sample{padding:5px 10px;margin:5px 5px 0 0}button.small{padding:4px 10px;margin:4px 0 4px 8px}button.sample:hover,button.small:hover{background:#26352b;border-color:#718263}.badge{display:inline-block;border-radius:6px;padding:2px 9px;font-size:11px;font-weight:600;color:var(--ink);margin:7px 0}.auto_reply{background:#c4dfa1}.ask_clarify{background:#e5cd91}.escalate{background:#e2ada2}.ignore{background:#aabaae}
+.item{border-top:1px solid var(--line);padding:18px 0;overflow-wrap:anywhere}.item>div:first-child{font-weight:550;margin-bottom:5px}.item textarea{margin:10px 0}.src{color:var(--accent);font:12px/1.7 ui-monospace,Consolas,monospace;margin-top:8px}.stats{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}.stats div{background:var(--bg);border-radius:8px;padding:8px 12px;border:1px solid var(--line);font-size:12px}.stats .pick{cursor:pointer}.stats .pick:hover{border-color:#718263}.stats .on{border-color:var(--accent);color:var(--accent);background:#273423}.stats.reasons div{font-size:11px;padding:4px 9px}
+#cloud{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px 18px;padding:28px 18px;line-height:1.25;min-height:130px;margin:16px 0;border-block:1px solid var(--line)}#cloud span{cursor:pointer;font-weight:600;transition:opacity .15s}#cloud span:hover{opacity:.65}#cloud .on{text-decoration:underline;text-underline-offset:6px}.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:10px}.bar{position:relative;margin:7px 0;padding:6px 10px;border-radius:5px;background:var(--card);font-size:12px;overflow:hidden}.bar i{position:absolute;inset:0 auto 0 0;background:#526b42;opacity:.4}.bar b{position:relative;font-weight:400}.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted,var(--mute));font-weight:550;background:var(--bg)}td{overflow-wrap:anywhere}#val-out{overflow-x:auto;margin-top:18px}.err{color:#f1b5a8}.warn{color:#e5cd91}#feed{max-height:720px;overflow:auto;padding-right:10px}#inbox{max-height:650px;overflow:auto;padding-right:10px}#adm-msg,#val-msg{margin-left:10px}footer{max-width:1480px;margin:auto;padding:0 32px 28px;font-size:11px;color:var(--mute);display:flex;justify-content:space-between;gap:12px}
+@media(max-width:900px){main{grid-template-columns:1fr}.intro-note{display:none}}@media(max-width:600px){header{padding:16px}.brand .label{font-size:9px}.header-info{gap:8px;font-size:11px}.intro{padding:24px 16px 18px}.section-nav{padding:8px 16px}.section-nav a{padding:6px 9px}main{padding:16px;gap:14px}section{padding:17px}.row2{grid-template-columns:1fr}.cols{grid-template-columns:1fr}.stats{gap:6px}.stats div{padding:6px 8px}h2 .mute{display:block;margin-top:4px}#cloud{padding:20px 0}footer{padding:8px 16px 24px;flex-wrap:wrap}table{min-width:540px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+.filter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 16px}.filter-grid label{margin:0 0 5px}.filter-grid input,.filter-grid select{font-size:12px}.filter-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}.kpi{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:18px}.kpi strong{display:block;font:32px Georgia,serif;color:var(--accent)}.kpi span{font-size:12px;color:var(--mute)}.chart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:20px 0}.chart{background:var(--bg);padding:16px;border:1px solid var(--line);border-radius:10px;min-width:0;max-height:320px;overflow:auto}.chart h3{margin:0 0 12px;font-size:13px;font-weight:550}.timeline{grid-column:1/-1;max-height:300px}.timeline .bar{display:inline-block;min-width:120px;width:calc(100% / 7 - 8px);margin:4px}.table-wrap{overflow:auto}#report-table{min-width:900px}#report-table button{margin:0;white-space:nowrap}#report-table td:nth-child(2){min-width:220px;max-width:350px}.pager{display:flex;gap:12px;align-items:center;justify-content:flex-end}.report-error{color:#f1b5a8;margin-top:12px}dialog{width:min(850px,95vw);max-height:88dvh;overflow:auto;background:var(--card);color:var(--text);border:1px solid #718263;border-radius:14px;padding:24px}dialog::backdrop{background:#000b}dialog .close{float:right;margin:0}dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.7 Consolas,monospace;background:var(--bg);padding:14px;border-radius:8px}.source-record{border-top:1px solid var(--line);padding:14px 0}.source-record h3{color:var(--accent)}@media(max-width:900px){.chart-grid{grid-template-columns:1fr 1fr}.filter-grid{grid-template-columns:1fr 1fr}.kpis{grid-template-columns:1fr 1fr}}@media(max-width:600px){.chart-grid{grid-template-columns:1fr}.filter-grid{grid-template-columns:1fr}.kpi{padding:12px}.kpi strong{font-size:26px}.timeline .bar{width:100%}}
 </style></head><body>
-<header><h1>LumaPlay · Quản trị</h1><span class="mute"><a href="/" style="color:var(--accent)">Xem màn khách hàng</a> · <span id="data">…</span> · <span id="conn">…</span></span></header>
+<header><a href="/" class="brand" aria-label="LumaPlay — màn khách hàng"><span class="mark" aria-hidden="true">▶</span><strong>LumaPlay</strong><span class="label">KHÔNG GIAN QUẢN TRỊ</span></a><div class="header-info"><span id="data">Đang tải dữ liệu…</span><span id="conn">Đang kiểm tra kết nối</span><a href="/">Màn khách hàng ↗</a></div></header>
+<div class="intro"><div><div class="eyebrow">LUMAPLAY / VẬN HÀNH & HỖ TRỢ</div><h1>Lắng nghe. Hiểu rõ. Phản hồi.</h1><p>Theo dõi khán giả, kiểm tra căn cứ và phối hợp xử lý từng câu hỏi.</p></div><div class="intro-note">Mỗi phản hồi có một căn cứ.<br>Mỗi cuộc trò chuyện được tiếp nối.</div></div>
+<div class="nav-wrap"><nav class="section-nav" aria-label="Các khu vực quản trị"><a href="#overview">01 · Tổng quan</a><a href="#inbox-box">02 · Hộp hỗ trợ</a><a href="#live-feed">03 · Luồng trực tiếp</a><a href="#knowledge">04 · Kiến thức</a><a href="#validation">05 · Kiểm tra dữ liệu</a></nav></div>
 <main>
-<section style="grid-column:1/-1">
-<h2>Người xem đang quan tâm gì <span class="mute" id="insight-total"></span></h2>
-<div class="mute">Cỡ chữ càng lớn càng được nhắc nhiều (không tính spam). Bấm một từ để xem các câu có từ đó.</div>
-<div id="cloud"></div>
-<div class="cols"><div><h2>Phim được hỏi nhiều</h2><div id="films"></div></div>
-<div><h2>Chủ đề</h2><div id="topics"></div></div><div><h2>Cảm xúc</h2><div id="sentiments"></div></div></div>
+<section id="overview"><h2>Tổng quan & phân tích phản hồi</h2><p class="mute">Một bộ lọc chung cho chỉ số, biểu đồ, danh sách và báo cáo. Tỷ lệ tính trên các câu đã xử lý; khoảng thời gian gồm cả hai mốc, theo giờ Việt Nam.</p>
+<form id="report-filter"><div class="filter-grid">
+<div><label for="f-start">Từ thời điểm</label><input id="f-start" type="datetime-local" step="1"></div><div><label for="f-end">Đến thời điểm</label><input id="f-end" type="datetime-local" step="1"></div>
+<div><label for="f-film_id">Phim (theo dữ liệu đầu vào)</label><select id="f-film_id"></select></div><div><label for="f-episode">Tập</label><select id="f-episode"></select></div>
+<div><label for="f-platform">Nền tảng</label><select id="f-platform"></select></div><div><label for="f-topic">Chủ đề đầu vào</label><select id="f-topic"></select></div><div><label for="f-intent">Intent đầu vào (nếu có)</label><select id="f-intent"></select></div><div><label for="f-sentiment">Cảm xúc đầu vào</label><select id="f-sentiment"></select></div>
+<div><label for="f-social_label">Nhãn social đầu vào (nếu có)</label><select id="f-social_label"></select></div><div><label for="f-action">Hành động</label><select id="f-action"></select></div><div style="grid-column:span 1"><label for="f-search">Tìm câu hỏi / trả lời / mã</label><input id="f-search" type="search" placeholder="Nhập từ khóa…"></div></div>
+<div class="filter-actions"><button type="submit">Áp dụng bộ lọc</button><button type="button" class="sample" id="filter-reset">Xóa bộ lọc</button><button type="button" class="sample" id="export-csv">Xuất CSV ↓</button><button type="button" class="sample" id="export-xlsx">Xuất Excel ↓</button><label><input type="checkbox" id="auto-refresh" checked style="width:auto"> Tự cập nhật mỗi 8 giây</label></div></form>
+<p id="report-status" class="mute" role="status"></p><div id="report-error" class="report-error" role="alert"></div><div id="kpis" class="kpis"></div>
+<div class="chart-grid"><div class="chart timeline"><h3>Lượng bình luận theo ngày · giờ Việt Nam</h3><div id="chart-timeline"></div></div>
+<div class="chart"><h3>Chủ đề</h3><div id="chart-topic"></div></div><div class="chart"><h3>Intent (không suy từ chủ đề)</h3><div id="chart-intent"></div></div><div class="chart"><h3>Cảm xúc</h3><div id="chart-sentiment"></div></div>
+<div class="chart"><h3>Nền tảng</h3><div id="chart-platform"></div></div><div class="chart"><h3>Nhãn social</h3><div id="chart-social_label"></div></div><div class="chart"><h3>Phim được hỏi nhiều</h3><div id="chart-film_id"></div></div>
+<div class="chart"><h3>Tập được nhắc · số tập đầu vào hoặc từ chữ “tập N”</h3><div id="chart-episode"></div></div><div class="chart"><h3>Hành động đề xuất</h3><div id="chart-action"></div></div><div class="chart"><h3>Điểm khớp nguồn · chỉ câu tự trả lời</h3><div id="chart-confidence"></div></div><div class="chart"><h3>Lý do chuyển nhân viên</h3><div id="chart-handoff"></div></div></div>
+<p class="mute">Nhãn lấy từ sự kiện đầu vào hoặc dữ liệu nhập tay. “Chưa xác định” là thiếu nhãn. Điểm khớp nguồn không phải xác suất câu trả lời đúng. Không tự suy tập từ “tập đó”.</p></section>
+<section style="grid-column:1/-1" id="inbox-box">
+<h2>Hộp việc cho nhân viên <span class="mute">(các câu bot đã chuyển người)</span></h2>
+<div class="stats" id="inbox-tabs"></div>
+<div id="inbox"></div>
 </section>
-<section>
-<h2>Thử một câu hỏi (giả lập khán giả, chọn được thời điểm hỏi)</h2>
-<div id="samples"></div>
-<label for="content">Câu hỏi</label><textarea id="content" rows="3"></textarea>
-<label for="film">Phim của bài đăng</label><select id="film"><option value="">(không có)</option></select>
-<label for="at">Thời điểm hỏi</label><input id="at" type="datetime-local" step="1" value="2026-10-23T23:00:00">
-<label for="history">Câu trước đó (nếu có)</label><input id="history">
-<button id="send">Hỏi</button>
-<div id="result"></div>
+
+<section id="live-feed"><h2>Danh sách chi tiết <span class="mute">Theo bộ lọc đã áp dụng ở Tổng quan</span></h2><div class="table-wrap"><table id="report-table"><thead><tr><th>Thời điểm / mã</th><th>Câu hỏi</th><th>Nhãn</th><th>Hành động / trạng thái</th><th>Điểm nguồn / độ trễ</th><th>Chi tiết</th></tr></thead><tbody id="report-rows"></tbody></table></div><div class="pager"><button id="prev-page" class="sample">← Trước</button><span id="page-info" class="mute"></span><button id="next-page" class="sample">Sau →</button></div></section>
+<section style="grid-column:1/-1" id="knowledge">
+<h2>Kiến thức do admin thêm <span class="mute">(bot dùng ngay, ghi mã ADM-… khi trả lời)</span></h2>
+<div class="mute">Câu bot chuyển nhân viên mà bạn đã biết đáp án: bấm "Trả lời câu này" trong luồng trực tiếp, viết đáp án và lưu. Hỏi lại là bot trả lời bằng nội dung bạn viết.</div>
+<label for="adm-title">Câu hỏi hoặc tiêu đề</label><input id="adm-title" maxlength="300">
+<label for="adm-content">Nội dung trả lời (căn cứ để bot trả lời)</label><textarea id="adm-content" rows="3" maxlength="1000"></textarea>
+<div class="row2"><div><label for="adm-film">Chỉ áp dụng cho phim (có thể bỏ trống)</label><select id="adm-film"><option value="">(mọi phim)</option></select></div>
+<div><label for="adm-topic">Chủ đề (giúp tìm đúng nguồn, có thể bỏ trống)</label><select id="adm-topic"><option value="">(không rõ)</option>
+<option>pricing</option><option>promotion</option><option>subscription</option><option>payment</option><option>technical_support</option><option>release_schedule</option><option>platform_information</option></select></div>
+<div><label for="adm-from">Có hiệu lực từ (bỏ trống: từ trước tới nay)</label><input id="adm-from" type="datetime-local" step="1"></div>
+<div><label for="adm-to">Hết hiệu lực lúc (bỏ trống: chưa hết hạn)</label><input id="adm-to" type="datetime-local" step="1"></div></div>
+<label for="adm-replaces">Thay nguồn cũ (mã như KB0007; nguồn cũ hết hiệu lực đúng lúc "có hiệu lực từ", bỏ trống nếu chỉ thêm mới)</label><input id="adm-replaces">
+<button id="adm-save">Lưu kiến thức</button><span id="adm-msg" class="mute"></span>
+<div id="adm-result"></div><div id="adm-list"></div>
 </section>
-<section>
-<h2>Câu hỏi trực tiếp</h2>
-<div class="stats" id="stats"></div>
-<div class="stats reasons" id="reasons"></div>
-<div id="feed"></div>
+<section style="grid-column:1/-1" id="validation">
+<h2>Kiểm tra dữ liệu <span class="mute">(thiếu, trùng, sai định dạng, sai liên kết phim/tập, hiệu lực chồng nhau)</span></h2>
+<button id="val-run">Chạy kiểm tra</button> <span id="val-msg" class="mute"></span>
+<div id="val-out"></div>
 </section>
-</main>
+</main><dialog id="evidence-dialog" aria-labelledby="detail-title"><button class="close sample" id="detail-close">Đóng ✕</button><h2 id="detail-title">Chi tiết & kiểm chứng</h2><div id="evidence-content"></div></dialog><footer><span>LumaPlay · AI Response Engine</span><span>Thông tin đúng thời điểm · Phản hồi có căn cứ</span></footer>
 <script>
 const $ = id => document.getElementById(id);
 const NAMES = {auto_reply:"Tự trả lời", ask_clarify:"Hỏi lại", escalate:"Chuyển nhân viên", ignore:"Bỏ qua"};
@@ -58,6 +70,7 @@ function card(q, a, full){
   const d=el("div",null,"item");
   d.append(el("div","👤 "+q.content), el("div",`${q.created_at.replace("T"," ")} · ${q.film_id||"không rõ phim"}`,"mute"));
   d.append(el("span",NAMES[a.action],"badge "+a.action));
+  if(!full && a.action==="escalate"){const b=el("button","Trả lời câu này","small");b.onclick=()=>fillAdmin(q);d.append(b)}
   if(a.answer) d.append(el("div","🤖 "+a.answer));
   d.append(el("div",`Nguồn: ${a.sources.join(", ")||"không"} · Độ tin cậy: ${a.confidence} · ${a.reason}`,"src"));
   if(full){ for(const s of a.steps) d.append(el("div",`• ${s.step}: ${s.detail}`,"mute"));
@@ -65,65 +78,87 @@ function card(q, a, full){
     d.append(el("div",`${a.latency_ms} ms · ${a.llm_calls} lần gọi AI`,"mute")) }
   return d;
 }
-const SAMPLES = [
-  ["Thể loại phim","Phim này thuộc thể loại gì thế?","FILM008","2026-10-23T23:00:00",""],
-  ["Thời lượng","Phim này dài bao nhiêu phút?","FILM002","2026-10-23T23:00:00",""],
-  ["Gói xem phim","Gói FREE có xem được phim này ko?","FILM002","2026-10-23T23:00:00",""],
-  ["Giá hiện tại","Gói CINE giá bao nhiêu vậy ad?","","2026-10-23T23:00:00",""],
-  ["Hỏi nối tiếp","Tập đó khi nào chiếu?","FILM001","2026-10-08T10:00:00","Trước đó: Cho hỏi Frost & Glow tập 3"],
-  ["Trước khi dời lịch","Lịch phát tập 3 khi nào?","FILM001","2026-10-05T10:00:00",""],
-  ["Sau khi dời lịch","Lịch phát tập 3 khi nào?","FILM001","2026-10-07T10:00:00",""],
-  ["Mã còn hạn","Mã THU20 còn dùng được không?","","2026-09-20T10:00:00",""],
-  ["Mã hết hạn","Mã THU20 còn dùng được không?","","2026-10-23T23:00:00",""],
-  ["Thiếu phim","Tập 3 khi nào chiếu vậy?","","2026-10-23T23:00:00",""],
-  ["Nhạy cảm","Mình bị trừ tiền hai lần","","2026-10-23T23:00:00",""]];
-for(const [name,c,f,t,h] of SAMPLES){ const b=el("button",name,"sample"); b.onclick=()=>{$("content").value=c;$("film").value=f;$("at").value=t;$("history").value=h;$("send").click()}; $("samples").append(b) }
-$("send").onclick=async()=>{
-  $("result").replaceChildren(el("div","Đang xử lý…","mute"));
-  try{
-    const r=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:$("content").value,film_id:$("film").value||null,created_at:$("at").value||null,conversation_history:$("history").value||null})});
-    const d=await r.json(); if(!r.ok) throw new Error(r.status===422?"Câu hỏi không hợp lệ":"Lỗi "+r.status);
-    $("result").replaceChildren(card(d.question,d.answer,true));
-  }catch(e){$("result").replaceChildren(el("div",e.message,"mute"))}
+let inboxStatus="pending"; const drafts={};
+const STATUS={pending:"Chờ xử lý",replied:"Đã trả lời",rejected:"Đã từ chối"};
+function inboxItem(it){
+  const q=it.question, a=it.answer, id=q.message_id, d=el("div",null,"item");
+  d.append(el("div","👤 "+q.content),el("div",`${q.created_at.replace("T"," ")} · ${q.film_id||"không rõ phim"} · bot chuyển vì: ${a.reason}`,"mute"));
+  if(it.status==="replied"){d.append(el("div","👩‍💼 "+it.reply.text),el("div",it.reply.edited?"Nhân viên đã sửa nháp của AI":"Gửi nguyên văn hoặc tự viết","mute"));return d}
+  if(it.status==="rejected"){d.append(el("div","Đã từ chối, không trả lời câu này.","mute"));return d}
+  const st=drafts[id]||(drafts[id]={text:"",ai:null,info:""});
+  const box=el("textarea"); box.rows=3; box.maxLength=1000; box.placeholder="Viết câu trả lời cho khách, hoặc bấm Soạn nháp bằng AI"; box.value=st.text;
+  box.oninput=()=>{st.text=box.value};
+  const info=el("div",st.info,"mute");
+  const gen=el("button","✨ Soạn nháp bằng AI","small"); gen.onclick=async()=>{
+    gen.disabled=true; gen.textContent="Đang soạn…";
+    try{const r=await fetch(`/inbox/${id}/draft`,{method:"POST"}); const x=await r.json();
+      if(!r.ok) throw new Error(x.detail||"Lỗi");
+      st.text=box.value=x.draft; st.ai=x.draft;
+      st.info=(x.enough?"Nháp có căn cứ":"Chưa đủ căn cứ, đây chỉ là lời đáp chờ")+(x.sources.length?` · nguồn: ${x.sources.join(", ")}`:"")+(x.warnings.length?` · ⚠ ${x.warnings.join("; ")}`:"");
+      info.textContent=st.info}catch(e){info.textContent="AI chưa soạn được: "+e.message}
+    gen.disabled=false; gen.textContent="✨ Soạn lại bằng AI"};
+  const keep=el("input"); keep.type="checkbox"; keep.style.width="auto";
+  const keepLabel=el("label",null); keepLabel.style.display="inline"; keepLabel.append(keep," Lưu thành kiến thức để lần sau bot tự trả lời");
+  const send=el("button","Gửi cho khách"), reject=el("button","Từ chối (không trả lời)","small");
+  const act=async status=>{
+    const text=box.value.trim(); if(status==="replied"&&!text){info.textContent="Chưa có nội dung trả lời.";return}
+    const r=await fetch(`/inbox/${id}/reply`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,status,ai_draft:st.ai})});
+    if(!r.ok){info.textContent=(await r.json()).detail||"Không gửi được";return}
+    if(status==="replied"&&keep.checked) await fetch("/knowledge/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:q.content,content:text,film_id:q.film_id||null})});
+    delete drafts[id]; loadInbox(); loadAdmin()};
+  send.onclick=()=>act("replied"); reject.onclick=()=>act("rejected");
+  d.append(gen,box,info,keepLabel,el("br"),send,reject); return d;
+}
+async function loadInbox(){
+  const d=await fetch("/inbox?status="+inboxStatus).then(r=>r.json());
+  $("inbox-tabs").replaceChildren(...Object.entries(STATUS).map(([k,n])=>chip(`${n}: ${d.counts[k]}`,inboxStatus===k,()=>{inboxStatus=k})));
+  $("inbox").replaceChildren(...(d.items.length?d.items.map(inboxItem):[el("div","Không có câu nào.","mute")]));
+}
+let pending=null;
+function fillAdmin(q){pending=q;$("adm-title").value=q.content;$("adm-film").value=q.film_id||"";$("adm-content").value="";$("adm-msg").textContent="Viết đáp án vào ô nội dung rồi bấm Lưu.";
+  $("adm-title").scrollIntoView({block:"center"});$("adm-content").focus()}
+async function loadAdmin(){
+  const l=await fetch("/knowledge/admin").then(r=>r.json());
+  $("adm-list").replaceChildren(...l.map(e=>{const d=el("div",null,"item");
+    d.append(el("div",`${e.code} · ${e.title}`),el("div",e.content),
+      el("div",`Phim: ${e.film_id||"mọi phim"} · từ ${e.valid_from||"trước tới nay"} · đến ${e.valid_to||"chưa hết hạn"}${e.replaces?" · thay "+e.replaces:""}`,"mute"));
+    const b=el("button","Gỡ","small");b.onclick=async()=>{await fetch("/knowledge/admin/"+e.code,{method:"DELETE"});loadAdmin()};d.append(b);return d}));
+}
+$("adm-save").onclick=async()=>{
+  const v=id=>$(id).value||null, body={title:$("adm-title").value,content:$("adm-content").value,film_id:v("adm-film"),topic:v("adm-topic"),valid_from:v("adm-from"),valid_to:v("adm-to"),replaces:v("adm-replaces")};
+  const r=await fetch("/knowledge/admin",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(!r.ok){$("adm-msg").textContent="Chưa lưu: "+(typeof d.detail==="string"?d.detail:"thông tin chưa hợp lệ");return}
+  $("adm-msg").textContent=`Đã lưu ${d.code}.`; $("adm-result").replaceChildren(); loadAdmin();
+  if(pending){const q=pending, b=el("button","Hỏi lại câu này","small");
+    b.onclick=async()=>{const r=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:q.content,film_id:q.film_id,created_at:q.created_at,conversation_history:q.conversation_history,topic:q.topic})});
+      const x=await r.json(); $("adm-result").replaceChildren(card(x.question,x.answer,true))};
+    $("adm-result").replaceChildren(b)}
 };
-const filter={action:null,reason:null,contains:null};
-const COLORS=["#7c8cff","#6ee7a8","#fcd34d","#fda4af","#67e8f9","#c4b5fd","#fdba74"];
-function bars(id,items){
-  const max=Math.max(1,...items.map(i=>i[1]));
-  $(id).replaceChildren(...items.map(([name,n])=>{const d=el("div",null,"bar"),i=el("i"); i.style.width=(n/max*100)+"%"; d.append(i,el("b",`${name} · ${n}`)); return d}));
-}
-let lastInsights="";
-async function refreshInsights(){
-  try{
-    const raw=await fetch("/insights").then(r=>r.text()); if(raw===lastInsights && !filter.redraw) return; lastInsights=raw;
-    const d=JSON.parse(raw); $("insight-total").textContent=`· ${d.total} câu`;
-    const top=d.words.length?d.words[0].count:1, ordered=[];
-    d.words.forEach((w,i)=>i%2?ordered.push(w):ordered.unshift(w));   // chữ to nằm giữa
-    $("cloud").replaceChildren(...(ordered.length?ordered:[{text:"Chưa đủ dữ liệu",count:0}]).map((w,i)=>{
-      const s=el("span",w.text); s.style.fontSize=(14+Math.sqrt(w.count/top)*30)+"px"; s.style.color=COLORS[(w.text.length+i)%COLORS.length];
-      s.title=`${w.count} lần`; if(filter.contains===w.text) s.className="on";
-      if(w.count) s.onclick=()=>{filter.contains=filter.contains===w.text?null:w.text;filter.redraw=true;refreshInsights();refresh()}; return s}));
-    filter.redraw=false;
-    bars("films",d.films.map(f=>[f.title,f.count])); bars("topics",Object.entries(d.topics)); bars("sentiments",Object.entries(d.sentiments));
-  }catch(e){}
-}
-function chip(text,on,click){const d=el("div",text,"pick"+(on?" on":"")); d.onclick=()=>{click();refresh()}; return d}
-async function refresh(){
-  try{
-    const params=new URLSearchParams({limit: filter.action||filter.contains?200:30});
-    if(filter.contains) params.set("contains",filter.contains);
-    if(filter.action) params.set("action",filter.action);
-    if(filter.reason) params.set("reason",filter.reason);
-    const [s,list]=await Promise.all([fetch("/stats").then(r=>r.json()),fetch("/answers?"+params).then(r=>r.json())]);
-    $("data").textContent=s.data==="mock"?"Dữ liệu tra cứu: MÔ PHỎNG":"Dữ liệu tra cứu: "+s.data;
-    $("conn").textContent=!s.ingest?"WebSocket đang tắt":s.connected?"WebSocket đã kết nối":"WebSocket đang nối lại";
-    $("stats").replaceChildren(chip(`Đã xử lý: ${s.total}`,!filter.action,()=>{filter.action=filter.reason=null}),el("div",`Đang chờ: ${s.waiting}`),
-      ...Object.entries(s.by_action).map(([k,v])=>chip(`${NAMES[k]}: ${v}`,filter.action===k,()=>{filter.action=filter.action===k?null:k;filter.reason=null})));
-    const why=filter.action?Object.entries(s.by_reason[filter.action]||{}).sort((a,b)=>b[1]-a[1]):[];
-    $("reasons").replaceChildren(...(filter.contains?[chip(`Từ: ${filter.contains} ✕`,true,()=>{filter.contains=null;filter.redraw=true;refreshInsights()})]:[]),...(why.length?[el("div","Lý do:","mute")]:[]),...why.map(([k,v])=>chip(`${k}: ${v}`,filter.reason===k,()=>{filter.reason=filter.reason===k?null:k})));
-    $("feed").replaceChildren(...list.map(x=>card(x.question,x.answer,false)));
-  }catch(e){$("conn").textContent="mất liên lạc với máy chủ"}
-}
-fetch("/films").then(r=>r.json()).then(l=>{for(const f of l){const o=el("option",`${f.film_id} · ${f.title}`);o.value=f.film_id;$("film").append(o)}});
-refresh(); refreshInsights(); setInterval(refresh,3000); setInterval(refreshInsights,10000);
+$("val-run").onclick=async()=>{
+  $("val-msg").textContent="Đang kiểm tra…";
+  const l=await fetch("/validation").then(r=>r.json());
+  $("val-msg").textContent=l.length?`${l.filter(i=>i.severity==="error").length} lỗi, ${l.filter(i=>i.severity!=="error").length} cảnh báo`:"Không thấy vấn đề nào.";
+  const t=el("table"); t.innerHTML="<tr><th>Mức</th><th>Bảng</th><th>Vấn đề</th><th>Số dòng</th><th>Ví dụ</th></tr>";
+  for(const i of l){const r=el("tr"); for(const [x,c] of [[i.severity==="error"?"Lỗi":"Cảnh báo",i.severity==="error"?"err":"warn"],[i.table],[i.check],[i.count],[i.examples.join(" · ")]]) r.append(el("td",x,c)); t.append(r)}
+  $("val-out").replaceChildren(l.length?t:"");
+};
+const facetKeys=['film_id','episode','platform','topic','intent','sentiment','action','social_label'];
+const titles={};let applied=new URLSearchParams(),reportPage=1,reportPages=1,reportVersion=0,reportData=null;
+function label(k,v){return v==='__unknown__'||v==='Chưa xác định'?'Chưa xác định':k==='film_id'?(titles[v]||v):k==='action'?(NAMES[v]||'Chờ xử lý'):v}
+function chip(text,on,click){const d=el('button',text,'sample');if(on)d.style.borderColor='var(--accent)';d.onclick=()=>{click();loadInbox()};return d}
+function barsReport(id,values,key=''){const entries=Object.entries(values).sort((a,b)=>b[1]-a[1]),max=Math.max(1,...entries.map(x=>x[1]));$(id).replaceChildren();if(!entries.length){$(id).append(el('p','Chưa có dữ liệu trong phạm vi này.','mute'));return}for(const [name,n] of entries){const d=el('div',null,'bar'),i=el('i');i.style.width=(n/max*100)+'%';d.append(i,el('b',label(key,name)+' · '+n));$(id).append(d)}}
+async function refresh(){const version=++reportVersion;try{const q=new URLSearchParams(applied);q.set('page',reportPage);const r=await fetch('/analytics?'+q);if(!r.ok){const e=await r.json();throw Error(typeof e.detail==='string'?e.detail:'Không tải được thống kê')}const d=await r.json();if(version!==reportVersion)return;reportData=d;reportPage=d.page;reportPages=d.pages;$('report-error').textContent='';$('report-status').textContent='Cập nhật: '+new Date(d.generated_at).toLocaleString('vi-VN')+' · '+d.summary.total+' bình luận phù hợp · '+(Object.keys(d.filters).length?'Bộ lọc: '+JSON.stringify(d.filters):'Toàn bộ dữ liệu');for(const k of facetKeys){const box=$('f-'+k),value=box.value;box.replaceChildren(el('option','Tất cả'));box.firstChild.value='';for(const v of d.facets[k]){const o=el('option',label(k,v));o.value=v;box.append(o)}box.value=value}
+const m=d.summary,items=[['Bình luận duy nhất',m.total],['Đã xử lý',m.processed],['Chưa có kết quả',m.waiting],['Chờ nhân viên',m.support_pending],['Tự trả lời / đã xử lý',m.auto_reply_pct+'%'],['Chuyển hỗ trợ / đã xử lý',m.support_pct+'%'],['Độ trễ trung bình',m.avg_latency_ms+' ms'],['Độ trễ p95',m.p95_latency_ms+' ms'],['Sự kiện nhận được',m.events],['Sự kiện retry',m.retry_events]];$('kpis').replaceChildren(...items.map(([name,v])=>{const box=el('div',null,'kpi');box.append(el('strong',v),el('span',name));return box}));for(const k of facetKeys)barsReport('chart-'+k,m.distributions[k],k);barsReport('chart-confidence',m.confidence);barsReport('chart-handoff',m.handoff_reasons);$('chart-timeline').replaceChildren();const max=Math.max(1,...Object.values(m.timeline));for(const [day,n] of Object.entries(m.timeline)){const b=el('div',null,'bar'),i=el('i');i.style.width=n/max*100+'%';b.append(i,el('b',day+' · '+n));$('chart-timeline').append(b)}if(!m.total)$('chart-timeline').append(el('p','Không có dữ liệu.','mute'));
+$('report-rows').replaceChildren();for(const row of d.rows){const q=row.question,a=row.answer||{},tr=el('tr');tr.append(el('td',(q.created_at||'Chưa xác định')+' / '+row.message_id),el('td',q.content),el('td',[label('film_id',row.film_id||'__unknown__'),row.topic||'Chưa có chủ đề',row.sentiment||'Chưa có cảm xúc',row.platform||'Chưa có nền tảng'].join(' · ')),el('td',(NAMES[row.action]||'Chờ xử lý')+' / '+({pending:'Chờ nhân viên',processed:'Đã xử lý',waiting:'Chờ kết quả',replied:'Đã trả lời',rejected:'Đã từ chối'}[row.status]||row.status)),el('td',row.answer?(a.confidence+' / '+a.latency_ms+' ms'):'—'));const td=el('td'),b=el('button','Xem căn cứ','sample');b.onclick=()=>detail(row);td.append(b);tr.append(td);$('report-rows').append(tr)}if(!d.rows.length){const td=el('td','Không có câu hỏi phù hợp.');td.colSpan=6;const tr=el('tr');tr.append(td);$('report-rows').append(tr)}$('page-info').textContent=d.page+' / '+d.pages;$('prev-page').disabled=d.page<=1;$('next-page').disabled=d.page>=d.pages;
+}catch(e){if(version===reportVersion)$('report-error').textContent=e.message+' — Các số đang hiển thị có thể đã cũ.'}}
+$('report-filter').onsubmit=e=>{e.preventDefault();applied=new URLSearchParams();for(const k of ['start','end',...facetKeys,'search']){const v=$('f-'+k).value;if(v)applied.set(k,v)}reportPage=1;refresh()};$('filter-reset').onclick=()=>{$('report-filter').reset();applied=new URLSearchParams();reportPage=1;refresh()};$('prev-page').onclick=()=>{reportPage--;refresh()};$('next-page').onclick=()=>{reportPage++;refresh()};
+async function download(format){const b=$('export-'+format);b.disabled=true;try{const q=new URLSearchParams(applied);q.set('format',format);const r=await fetch('/reports/export?'+q);if(!r.ok)throw Error('Không xuất được báo cáo');const url=URL.createObjectURL(await r.blob()),a=el('a');a.href=url;a.download='lumaplay-report.'+format;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch(e){$('report-error').textContent=e.message}finally{b.disabled=false}}$('export-csv').onclick=()=>download('csv');$('export-xlsx').onclick=()=>download('xlsx');
+$('detail-close').onclick=()=>$('evidence-dialog').close();let detailVersion=0;
+async function detail(row){const version=++detailVersion,box=$('evidence-content');box.replaceChildren(el('p',row.question.content));if(!$('evidence-dialog').open)$('evidence-dialog').showModal();box.append(el('p','Nhãn: '+row.label_origin+' · tập: '+(row.episode||'Chưa xác định')+' ('+row.episode_origin+')','mute'));if(!row.answer){box.append(el('p','Câu hỏi đang chờ xử lý; chưa có câu trả lời hoặc nguồn.'));return}box.append(card(row.question,row.answer,true));box.append(el('h3','Ngữ cảnh hội thoại'),el('pre',row.question.conversation_history||'Không có lịch sử được cung cấp.'));if(row.action==='escalate'){const b=el('button','Bổ sung kiến thức cho câu này');b.onclick=()=>{$('evidence-dialog').close();fillAdmin(row.question)};box.append(b)}try{const r=await fetch('/analytics/evidence/'+encodeURIComponent(row.message_id));if(!r.ok)throw Error('Không tra được nguồn');const d=await r.json();if(version!==detailVersion)return;box.append(el('p',d.warning,'warn'));if(!d.evidence.length)box.append(el('p','Không có mã nguồn được trích.'));for(const source of d.evidence){const part=el('div',null,'source-record');part.append(el('h3',source.code));if(!source.found)part.append(el('p','Không tìm thấy trong kho hiện tại.','warn'));for(const item of source.records){part.append(el('p','Bảng: '+item.table+' · Thời gian: '+(item.time_eligible===null?'Chưa đủ thông tin':item.time_eligible?'Trong khoảng hiệu lực':'Ngoài khoảng hiệu lực')),el('p',item.time_note,'mute'),el('pre',JSON.stringify(item.record,null,2)))}box.append(part)}}catch(e){if(version===detailVersion)box.append(el('p',e.message,'err'))}}
+async function connection(){try{const r=await fetch('/stats');if(!r.ok)throw Error();const s=await r.json();$('data').textContent='Dữ liệu tra cứu: '+s.data;$('conn').textContent=!s.ingest?'WebSocket đang tắt':s.connected?'WebSocket đã kết nối':'WebSocket đang nối lại'}catch(e){$('conn').textContent='Mất kết nối máy chủ'}}
+fetch("/films").then(r=>r.json()).then(l=>{for(const f of l){const o=el("option",`${f.film_id} · ${f.title}`);o.value=f.film_id;titles[f.film_id]=f.title;$("adm-film").append(o)}});
+loadAdmin(); $("val-run").click();
+refresh(); connection(); loadInbox(); setInterval(()=>{if($("auto-refresh").checked){refresh();connection()}},8000);
+setInterval(()=>{ if(!document.activeElement||!document.activeElement.closest("#inbox-box")) loadInbox() },8000);
 </script></body></html>

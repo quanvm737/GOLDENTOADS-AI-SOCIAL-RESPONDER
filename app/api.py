@@ -3,19 +3,41 @@ import logging
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
+from typing import Literal
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import HTMLResponse, Response
 from pydantic import BaseModel, Field
 
 from app.config import WS_URL, Settings
 from app.ingest import run_ingest
 from app.insights import summarize
+from app.validate import validate
 from app.models import Answer, Question
 
 log = logging.getLogger("api")
 STATIC = Path(__file__).parent / "static"
+
+
+class AdminEntry(BaseModel):
+    title: str = Field(max_length=300)               # câu hỏi hoặc tiêu đề
+    content: str = Field(max_length=1000)            # nội dung trả lời
+    film_id: str | None = None
+    topic: str | None = None
+    valid_from: datetime | None = None               # trống: có hiệu lực từ trước tới nay
+    valid_to: datetime | None = None                 # trống: chưa hết hạn
+    replaces: str | None = None                      # mã nguồn cũ bị thay từ valid_from
+
+
+def stamp(value: datetime | None) -> str | None:
+    return value.strftime("%Y-%m-%d %H:%M:%S") if value else None
+
+
+class StaffReply(BaseModel):
+    text: str = Field(default="", max_length=1000)
+    status: Literal["replied", "rejected"] = "replied"
+    ai_draft: str | None = Field(default=None, max_length=2000)
 
 
 class Ask(BaseModel):
@@ -82,12 +104,229 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
                 contains: str | None = None):
         return store.recent(max(1, min(limit, 500)), action, reason, contains)
 
+    def sync_admin():
+        kb = getattr(engine, "kb", None)
+        if kb:
+            kb.set_admin(store.list_admin())
+
+    sync_admin()
+
+    @app.get("/knowledge/admin")
+    def admin_list():
+        return store.list_admin()
+
+    @app.post("/knowledge/admin")
+    def admin_add(body: AdminEntry):
+        kb = getattr(engine, "kb", None)
+        if kb is None:
+            raise HTTPException(501, "Engine không có kho kiến thức")
+        title, content = body.title.strip(), body.content.strip()
+        if not title or not content:
+            raise HTTPException(422, "Cần có câu hỏi hoặc tiêu đề, và nội dung trả lời")
+        if body.valid_from and body.valid_to and body.valid_to <= body.valid_from:
+            raise HTTPException(422, "Hạn kết thúc phải sau thời điểm bắt đầu")
+        if body.film_id and body.film_id not in kb.films:
+            raise HTTPException(422, f"Không có phim {body.film_id}")
+        if body.replaces:
+            known = {e["code"] for e in kb.entries}
+            if body.replaces not in known:
+                raise HTTPException(422, f"Không có nguồn {body.replaces} để thay")
+            if not body.valid_from:
+                raise HTTPException(422, "Thay nguồn cũ thì phải nói rõ thay từ lúc nào")
+        code = store.add_admin({"title": title, "content": content, "film_id": body.film_id or None,
+                                "topic": body.topic or None, "valid_from": stamp(body.valid_from),
+                                "valid_to": stamp(body.valid_to), "replaces": body.replaces or None})
+        sync_admin()
+        return {"code": code}
+
+    @app.delete("/knowledge/admin/{code}")
+    def admin_remove(code: str):
+        if not store.remove_admin(code):
+            raise HTTPException(404, "Không có mục này")
+        sync_admin()
+        return {"removed": code}
+
+    @app.get("/inbox")
+    def inbox(status: Literal["pending", "replied", "rejected"] | None = None, limit: int = 100):
+        return store.inbox(status, max(1, min(limit, 500)))
+
+    @app.post("/inbox/{message_id}/draft")
+    def inbox_draft(message_id: str):
+        """AI soạn nháp cho nhân viên. Chỉ là gợi ý: chưa gửi gì cho khách."""
+        row = store.get(message_id)
+        if not row:
+            raise HTTPException(404, "Không có câu này")
+        if not hasattr(engine, "draft"):
+            raise HTTPException(501, "Engine không hỗ trợ soạn nháp")
+        try:
+            return engine.draft(Question(**row["question"]))
+        except Exception as e:
+            log.warning("soạn nháp lỗi %s: %s", message_id, type(e).__name__)
+            raise HTTPException(502, "AI chưa soạn được nháp, bạn tự viết giúp nhé")
+
+    @app.post("/inbox/{message_id}/reply")
+    def inbox_reply(message_id: str, body: StaffReply):
+        row = store.get(message_id)
+        if not row:
+            raise HTTPException(404, "Không có câu này")
+        if row["answer"]["action"] != "escalate":
+            raise HTTPException(422, "Chỉ trả lời tay các câu bot đã chuyển nhân viên")
+        text = body.text.strip()
+        if body.status == "replied" and not text:
+            raise HTTPException(422, "Chưa có nội dung trả lời")
+        if not store.add_reply(message_id, body.status, text, body.ai_draft):
+            raise HTTPException(409, "Câu này đã được xử lý rồi")
+        return {"status": body.status}
+
+    @app.get("/replies/{message_id}")
+    def reply(message_id: str):
+        """Màn khách hàng hỏi: nhân viên đã trả lời chưa?"""
+        found = store.get_reply(message_id)
+        if not found:
+            raise HTTPException(404, "Chưa có phản hồi")
+        return {"status": found["status"], "text": found["text"]}
+
+    @app.get("/validation")
+    def validation():
+        """Kiểm tra dữ liệu tra cứu: thiếu, trùng, sai định dạng, sai liên kết, hiệu lực chồng nhau."""
+        kb = getattr(engine, "kb", None)
+        return validate(kb.data_dir) if kb and kb.data_dir else []
+
     @app.get("/insights")
     def insights():
         """Từ khóa, phim, chủ đề, cảm xúc của các câu đã xử lý (bỏ spam)."""
         kb = getattr(engine, "kb", None)
         titles = {k: v["title"] for k, v in kb.films.items()} if kb else {}
         return summarize(store.recent(5000), titles)
+
+    def report_selection(request):
+        from app.store import filter_report, report_time
+        keys = ('start', 'end', 'film_id', 'episode', 'platform', 'topic', 'intent', 'sentiment', 'action', 'social_label', 'search')
+        filters = {k: request.query_params[k] for k in keys if request.query_params.get(k)}
+        for k in ('start', 'end'):
+            if filters.get(k) and not report_time(filters[k]):
+                raise HTTPException(422, 'Thời điểm lọc không hợp lệ')
+        if filters.get('start') and filters.get('end') and report_time(filters['start']) > report_time(filters['end']):
+            raise HTTPException(422, 'Thời điểm kết thúc phải sau bắt đầu')
+        all_rows = store.analytics_rows()
+        return all_rows, filter_report(all_rows, filters), filters
+
+    @app.get('/analytics')
+    def analytics(request: Request, page: int = 1, page_size: int = 30):
+        from app.store import summarize_report
+        all_rows, rows, filters = report_selection(request)
+        size = max(1, min(page_size, 100))
+        pages = max(1, (len(rows)+size-1)//size)
+        page = max(1, min(page, pages))
+        facets = {k: sorted({r.get(k) or '__unknown__' for r in all_rows}) for k in
+                  ('film_id','episode','platform','topic','intent','sentiment','action','social_label')}
+        return {'summary': summarize_report(rows), 'rows': rows[(page-1)*size:page*size],
+                'page': page, 'pages': pages, 'filters': filters, 'facets': facets,
+                'generated_at': datetime.now().astimezone().isoformat(),
+                'notes': 'Tỷ lệ tính trên câu đã xử lý. Điểm confidence là độ khớp nguồn. Tập suy từ chữ được ghi riêng; không suy intent từ topic.'}
+
+    @app.get('/reports/export')
+    def export_report(request: Request, format: Literal['csv', 'xlsx'] = 'csv'):
+        import csv
+        import io
+        import json
+        from app.store import summarize_report
+        _, rows, filters = report_selection(request)
+        now = datetime.now().astimezone().isoformat()
+        metadata = {'exported_at': now, 'filters': json.dumps(filters, ensure_ascii=False),
+                    'records': len(rows), 'timezone': 'Asia/Ho_Chi_Minh; end inclusive',
+                    'confidence_note': 'Điểm khớp nguồn, không phải xác suất đúng',
+                    'ratio_denominator': 'processed messages'}
+        headers = ['message_id','created_at','question','answer','film_id','episode','episode_origin',
+                   'platform','topic','intent','social_label','sentiment','label_origin','action','status',
+                   'confidence','latency_ms','sources','reason','checks','event_count','exported_at','filters']
+        def safe(v):
+            v = '' if v is None else str(v)
+            return "'"+v if v.lstrip().startswith(('=', '+', '-', '@')) or v.startswith(('\t','\r')) else v
+        values = []
+        for r in rows:
+            q, a = r['question'], r['answer'] or {}
+            d = {**r, 'created_at': q.get('created_at'), 'question': q.get('content'), 'answer': a.get('answer'),
+                 'confidence': a.get('confidence'), 'latency_ms': a.get('latency_ms'),
+                 'sources': ', '.join(a.get('sources', [])), 'reason': a.get('reason'),
+                 'checks': '; '.join(a.get('checks', [])), 'exported_at': now, 'filters': metadata['filters']}
+            values.append([safe(d.get(h)) for h in headers])
+        if format == 'csv':
+            stream = io.StringIO(newline='')
+            writer = csv.writer(stream)
+            writer.writerow(['# '+k+'='+safe(v) for k,v in metadata.items()])
+            writer.writerow(headers)
+            writer.writerows(values)
+            content, media = stream.getvalue().encode('utf-8-sig'), 'text/csv; charset=utf-8'
+        else:
+            from openpyxl import Workbook
+            from openpyxl.styles import Font, PatternFill
+            book = Workbook()
+            ws = book.active
+            ws.title = 'Responses'
+            ws.append(headers)
+            for row in values:
+                ws.append(row)
+            ws.freeze_panes = 'A2'
+            ws.auto_filter.ref = ws.dimensions
+            for cell in ws[1]:
+                cell.font = Font(bold=True, color='23301D')
+                cell.fill = PatternFill('solid', fgColor='D8ED9A')
+            for col in ws.columns:
+                ws.column_dimensions[col[0].column_letter].width = min(50, max(15,len(str(col[0].value))+3))
+            meta = book.create_sheet('Report info')
+            for k,v in metadata.items():
+                meta.append([k, safe(v)])
+            summary = book.create_sheet('Summary')
+            for k,v in summarize_report(rows).items():
+                summary.append([k, json.dumps(v, ensure_ascii=False) if isinstance(v,dict) else v])
+            stream = io.BytesIO()
+            book.save(stream)
+            content, media = stream.getvalue(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        return Response(content, media_type=media, headers={'Content-Disposition': f'attachment; filename="lumaplay-report.{format}"'})
+
+    @app.get('/analytics/evidence/{message_id}')
+    def evidence(message_id: str):
+        import csv
+        import json
+        from app.store import report_time
+        row = store.get(message_id)
+        if not row:
+            raise HTTPException(404, 'Chưa có câu trả lời')
+        codes = row['answer'].get('sources', [])
+        found = {code: [] for code in codes}
+        kb = getattr(engine, 'kb', None)
+        folder = getattr(kb, 'data_dir', '')
+        at = report_time(row['question'].get('created_at'))
+        def record(code, table, data):
+            start = data.get('valid_from') or data.get('effective_from')
+            end, announced = data.get('valid_to'), data.get('announced_at')
+            dates = [(start, 'start'), (end, 'end'), (announced, 'announced')]
+            malformed = any(value and not report_time(value) for value,_ in dates)
+            eligible = None
+            if not malformed and at and any(v for v,_ in dates):
+                eligible = all(not value or (at < report_time(value) if kind=='end' else report_time(value) <= at) for value,kind in dates)
+            found[code].append({'table': table, 'record': data, 'time_eligible': eligible,
+                                'time_note': 'Sai định dạng thời gian' if malformed else 'Chỉ kiểm tra cửa sổ thời gian; chưa xác nhận đúng nội dung hoặc bản ưu tiên.'})
+        if folder:
+            for table in ('knowledge','qa','schedule_history','episodes','films','brand_policy'):
+                path = Path(folder)/f'{table}.csv'
+                if not path.is_file():
+                    continue
+                with path.open(encoding='utf-8-sig', newline='') as f:
+                    for data in csv.DictReader(f):
+                        code = (data.get('source_id') or data.get('knowledge_id') or data.get('qa_id') or
+                                ('QA-'+data['STT'] if table=='qa' and data.get('STT') else None) or
+                                data.get('schedule_id') if table in ('knowledge','qa','schedule_history') else
+                                data.get({'episodes':'episode_id','films':'film_id','brand_policy':'policy_id'}[table]))
+                        if code in found:
+                            record(code, table, data)
+        for number, payload, enabled in store._read('SELECT id, data, active FROM admin_knowledge'):
+            code = f'ADM-{number:03d}'
+            if code in found:
+                record(code, 'admin_knowledge', {**json.loads(payload), 'active': enabled})
+        return {**row, 'evidence': [{'code': code, 'found': bool(items), 'records': items} for code,items in found.items()],
+                'snapshot': False, 'warning': 'Tra bản ghi trong kho hiện tại, không phải bản chụp tại lúc AI trả lời. Không tìm thấy nguồn không đồng nghĩa nguồn chưa từng tồn tại.'}
 
     @app.get("/answers/{message_id}")
     def one(message_id: str):

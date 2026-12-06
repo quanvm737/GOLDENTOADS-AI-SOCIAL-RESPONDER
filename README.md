@@ -162,6 +162,17 @@ Dùng các trường BTC đã phân tích sẵn (`topic`, `sentiment`, `priority
 | `GET` | `/health` | Kiểm tra app còn chạy |
 | `GET` | `/` | Màn khách hàng |
 | `GET` | `/admin` | Màn quản trị |
+| `GET` | `/inbox?status=` | Hộp việc: các câu bot chuyển nhân viên (`pending`, `replied`, `rejected`) kèm số lượng |
+| `POST` | `/inbox/{message_id}/draft` | AI soạn nháp trả lời cho nhân viên (chưa gửi gì) |
+| `POST` | `/inbox/{message_id}/reply` | Nhân viên gửi câu trả lời (hoặc từ chối); mỗi câu chỉ xử lý một lần |
+| `GET` | `/replies/{message_id}` | Màn khách hàng hỏi xem nhân viên đã trả lời chưa |
+| `GET` | `/knowledge/admin` | Danh sách kiến thức do admin thêm |
+| `POST` | `/knowledge/admin` | Admin thêm kiến thức, có hạn hiệu lực, có thể thay một nguồn cũ |
+| `DELETE` | `/knowledge/admin/{mã}` | Gỡ một mục (chỉ tắt, vẫn tra lại được mã) |
+| `GET` | `/validation` | Kiểm tra dữ liệu tra cứu |
+| `GET` | `/analytics` | Thống kê và danh sách có phân trang; lọc theo thời gian, phim, tập, nền tảng, chủ đề, ý định, cảm xúc, hành động, nhãn social, từ khóa |
+| `GET` | `/reports/export?format=csv` | Xuất báo cáo CSV hoặc Excel (`format=xlsx`) theo đúng bộ lọc đang chọn |
+| `GET` | `/analytics/evidence/{message_id}` | Xem nội dung các nguồn mà một câu trả lời đã trích |
 | `GET` | `/insights` | Từ khóa, phim, chủ đề, cảm xúc của các câu đã xử lý (bỏ spam) |
 
 ### Hỏi một câu
@@ -213,17 +224,28 @@ Với `LLM_MODE=real`, mỗi câu cần AI sẽ tốn lượt gọi DeepSeek.
 
 **Màn khách hàng (`/`):** khung chat như khán giả nhìn thấy: hỏi, nhận câu trả lời kèm mã nguồn, hỏi nối tiếp. Mục "Cài đặt demo" cho chọn phim và thời điểm hỏi.
 
-**Màn quản trị (`/admin`):** đám mây từ khóa người xem hay nhắc, phim được hỏi nhiều, phân bố chủ đề và cảm xúc; ô đếm theo hành động và lý do (bấm để lọc); danh sách câu trực tiếp kèm nguồn, độ tin cậy; bảng thử câu hỏi bên dưới.
+**Màn quản trị (`/admin`)** gồm 5 mục:
+1. **Tổng quan:** bộ lọc chung (thời gian, phim, tập, nền tảng, chủ đề, ý định, cảm xúc, hành động, từ khóa), bảng chỉ số (tổng bình luận, đã xử lý, tỷ lệ tự trả lời và chuyển hỗ trợ, độ trễ), biểu đồ phân bố và theo ngày, bảng chi tiết có nút "Xem căn cứ", xuất CSV hoặc Excel, tự cập nhật mỗi 8 giây.
+2. **Hộp hỗ trợ:** các câu bot chuyển nhân viên, AI soạn nháp, nhân viên sửa và gửi.
+3. **Luồng trực tiếp:** các câu mới nhất, đếm và lọc theo hành động và lý do, đám mây từ khóa.
+4. **Kiến thức:** admin thêm hoặc thay kiến thức có hạn hiệu lực.
+5. **Kiểm tra dữ liệu:** chạy kiểm tra các bảng của BTC.
 
-Trong bảng thử ở màn quản trị, cột trái để đóng vai khán giả: câu hỏi, phim của bài đăng, thời điểm hỏi, câu trước đó. Cột phải hiện câu trả lời, nguồn, độ tin cậy, lý do. Các nút mẫu được soạn cho **dữ liệu của ban tổ chức** (`DATA_DIR=data/real`).
+**Hộp việc cho nhân viên:** mọi câu bot chuyển người nằm trong danh sách có trạng thái Chờ xử lý, Đã trả lời, Đã từ chối. Nhân viên bấm "Soạn nháp bằng AI": AI đọc câu hỏi, tìm nguồn còn hiệu lực tại lúc khách hỏi (kể cả ca hoàn tiền, bảo mật mà bot không tự trả lời), viết nháp tối đa 350 ký tự theo chính sách `Brand_Policy`, ghi rõ nguồn và cảnh báo nếu nháp có con số lạ, quá dài, hoặc chưa đủ căn cứ. Nhân viên sửa tự do rồi bấm "Gửi cho khách", có thể tích "lưu thành kiến thức" để lần sau bot tự trả lời. Hệ thống ghi nhận nhân viên có sửa nháp hay không. Trên màn khách hàng, câu của nhân viên tự hiện (đánh dấu "Nhân viên LumaPlay trả lời"). Với bình luận nhận qua WebSocket, câu trả lời chỉ được ghi nhận trong hệ thống: đề không cho gửi gì lên kênh của BTC nên chưa đăng ngược lên mạng xã hội.
 
-| Ca | Nút | Điều cần thấy |
-|---|---|---|
-| Đúng thời điểm | "Trước khi dời lịch", rồi "Sau khi dời lịch" | Hai đáp án khác nhau: 09/10 và 10/10 |
-| Hỏi nối tiếp | "Hỏi nối tiếp" | Hiểu "tập đó" là tập 3 của Frost & Glow |
-| Thiếu thông tin | "Thiếu phim" | Hỏi lại tên phim |
-| Khuyến mãi theo hạn | "Mã còn hạn", rồi "Mã hết hạn" | Cùng mã THU20, kết luận khác nhau |
-| Ca nhạy cảm | "Nhạy cảm" | Chuyển nhân viên, không hứa hoàn tiền |
+**Admin trả lời thay bot:** câu bị chuyển nhân viên có nút "Trả lời câu này". Admin viết đáp án, chọn phim, hiệu lực (bỏ trống là có hiệu lực từ trước tới nay), có thể chọn thay một nguồn cũ (nguồn cũ hết hiệu lực đúng lúc nguồn mới bắt đầu, trước đó vẫn đúng). Lưu xong bot dùng ngay và ghi mã `ADM-…`; không cần khởi động lại. Kiến thức admin nằm trong SQLite, không sửa file của BTC. Giới hạn: chưa thay được dòng `Schedule_History`; chưa có đăng nhập.
+
+**Kiểm tra dữ liệu:** bảng "Kiểm tra dữ liệu" (hoặc `python -m app.validate data/real`) tìm bảng thiếu, thiếu giá trị, trùng mã, sai định dạng thời gian, liên kết phim/tập sai, khoảng hiệu lực ngược hoặc chồng nhau. Trên dữ liệu BTC đã cấp chỉ có 1 cảnh báo: 3 dòng QA có ngày cụ thể mà không ghi hiệu lực (bot không dùng các dòng này).
+
+**Kịch bản demo** (làm trên màn khách hàng; đổi "Thời điểm hỏi" trong phần cài đặt, dữ liệu mô phỏng nằm trong tháng 9–10/2026, chọn phim nếu cần). Các thẻ gợi ý trên màn hình có sẵn vài câu mẫu.
+
+| Ca | Thời điểm hỏi | Câu hỏi | Điều cần thấy |
+|---|---|---|---|
+| Đúng thời điểm | 05/10/2026, rồi 07/10/2026 | "Frost & Glow tập 3 khi nào chiếu?" | Hai đáp án khác nhau: 09/10 và 10/10 |
+| Hỏi nối tiếp | 08/10/2026 | "Tập đó khi nào chiếu?" ngay sau câu trên | Hiểu "tập đó" là tập 3 |
+| Thiếu thông tin | tùy ý | "Tập 3 khi nào chiếu vậy?" (không chọn phim) | Hỏi lại tên phim |
+| Khuyến mãi theo hạn | 20/09/2026, rồi 23/10/2026 | "Mã THU20 còn dùng được không?" | Cùng mã, kết luận khác nhau |
+| Ca nhạy cảm | tùy ý | "Làm sao xin hoàn phí gói vừa gia hạn?" | Chuyển nhân viên; vào `/admin` soạn nháp và gửi, câu trả lời nhân viên hiện lại ở màn khách hàng |
 
 ## 8. Độ tin cậy, an toàn, xử lý lỗi
 
@@ -240,7 +262,7 @@ Trong bảng thử ở màn quản trị, cột trái để đóng vai khán gi�
 .venv\Scripts\python -m pytest
 ```
 
-Test không gọi mạng và không cần file của ban tổ chức. Gồm: chọn nguồn theo thời điểm, đọc đúng cột của file Excel, luật định tuyến, kiểm tra câu trả lời, thử lại khi AI lỗi, lưu trữ chống trùng, nhận WebSocket, API.
+Test không gọi mạng và không cần file của ban tổ chức. Gồm: hộp việc và nháp AI, kiểm tra dữ liệu, kiến thức do admin thêm, thống kê từ khóa, chọn nguồn theo thời điểm, đọc đúng cột của file Excel, luật định tuyến, kiểm tra câu trả lời, thử lại khi AI lỗi, lưu trữ chống trùng, nhận WebSocket, API.
 
 Chạy bộ ca mẫu trong `eval/cases.json` (soạn theo dữ liệu `data/mock`):
 
@@ -263,6 +285,8 @@ app/
   llm.py          Kết nối DeepSeek và bản giả lập
   store.py        SQLite
   import_xlsx.py  Đổi file Excel thành CSV
+  validate.py     Kiểm tra dữ liệu tra cứu
+  insights.py     Từ khóa, phim, chủ đề cho màn quản trị
   models.py       Kiểu dữ liệu dùng chung
   config.py       Cấu hình từ .env
   static/         Dashboard
@@ -278,7 +302,7 @@ tests/            Test tự động
 - Câu có `priority = high` luôn chuyển người, kể cả câu đơn giản.
 - Độ tin cậy là điểm khớp nguồn, không phải xác suất câu trả lời đúng.
 - Bước kiểm tra bắt được số và mã nguồn sai, không bắt được mọi lỗi diễn đạt.
-- Câu trả lời chỉ lưu và hiển thị, chưa đăng ngược lên mạng xã hội, nên chưa có giới hạn tốc độ đăng.
+- Câu trả lời của bot và của nhân viên chỉ lưu và hiển thị, chưa đăng ngược lên mạng xã hội, nên chưa có giới hạn tốc độ đăng.
 - Hàng đợi nằm trong bộ nhớ của một tiến trình; chưa đo tải. Muốn mở rộng cần hàng đợi ngoài và nhiều tiến trình.
 - API và hai màn hình chưa có đăng nhập, chỉ nên chạy trên máy nội bộ.
 

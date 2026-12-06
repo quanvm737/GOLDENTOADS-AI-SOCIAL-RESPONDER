@@ -7,3 +7,5 @@ python-dotenv
 pytest
 httpx
 openpyxl
+evidently==0.7.23
+pandas==2.3.3

@@ -36,6 +36,29 @@ def codes(words: set[str]) -> set[str]:
     return {w for w in words if re.fullmatch(r"[a-z]+\d+", w)}
 
 
+def question_parts(query: str) -> list[str]:
+    """Tách câu hỏi khi các vế có những nhu cầu thông tin khác nhau."""
+    parts = [part.strip() for part in re.split(r"\b(?:và|va)\b|[;?]", query, flags=re.I) if tokens(part)]
+    kinds = []
+    for part in parts:
+        text = norm(part)
+        if codes(tokens(part)):
+            kinds.append("code")
+        elif re.search(r"\b(gia|phi|quyen loi)\b", text):
+            kinds.append("plan")
+        elif re.search(r"\b(lich (phat|chieu)|tap \d+|thoi luong|dai bao lau)\b", text):
+            kinds.append("film")
+        elif re.search(r"\b(tai cham|giat|lag|loi phat)\b", text):
+            kinds.append("playback")
+        elif re.search(r"\bthanh toan\b", text):
+            kinds.append("payment")
+        else:
+            kinds.append(None)
+    if len(parts) > 1 and all(kinds) and len(set(kinds)) > 1:
+        return parts
+    return [query]
+
+
 def when(value: str | None) -> datetime | None:
     return datetime.fromisoformat(value) if value else None
 
@@ -223,7 +246,20 @@ class KnowledgeBase:
 
     def search(self, query: str, film_id: str | None, at: datetime, k: int = 5,
                topic: str | None = None) -> list[Source]:
-        asked = tokens(query)
+        parts = question_parts(query)
+        if len(parts) == 1:
+            return self._search_words(tokens(query), film_id, at, k, topic)
+        ranked = [self._search_words(tokens(part), film_id, at, k, topic) for part in parts]
+        merged: dict[str, Source] = {}
+        for rank in range(max(map(len, ranked))):
+            for sources in ranked:
+                if rank < len(sources):
+                    source = sources[rank]
+                    merged.setdefault(source.code, source)
+        return list(merged.values())[:k]
+
+    def _search_words(self, asked: set[str], film_id: str | None, at: datetime,
+                      k: int, topic: str | None) -> list[Source]:
         packages, wanted_codes = asked & PACKAGES, codes(asked)
         weight = {w: math.log(1 + (len(self.entries) + 1) / (1 + self.df.get(w, 0))) for w in asked}
         total = sum(weight.values()) or 1.0
@@ -248,6 +284,9 @@ class KnowledgeBase:
                         score = max(score, 0.6)  # hỏi bảng giá chung
                 elif hit:
                     score += 0.3
+            if wanted_codes:
+                # The validity, film and exact-code filters already accepted this source.
+                score = max(score, 0.5)
             if score >= MIN_SCORE:
                 text = e["text"]
                 if e["valid_to"]:

@@ -7,6 +7,7 @@ from app.engine import Engine
 from app.knowledge import KnowledgeBase
 from app.llm import LLMError, MockLLM
 from app.models import Question
+from app.respond import numbers
 
 DATA = Path(__file__).parent.parent / "data" / "mock"
 KB = KnowledgeBase.load(DATA)
@@ -66,13 +67,31 @@ def test_invented_price_blocked():
 
 
 def test_unlisted_source_blocked():
-    llm = FakeLLM(json.dumps({"sufficient": True, "answer": "Dạ có ạ", "used": ["KN999"]}))
+    llm = FakeLLM(json.dumps({"sufficient": True, "choices": ["KN999"]}))
     assert ask(q("Gói CINE giá bao nhiêu?", topic="pricing"), llm).action == "escalate"
 
 
 def test_thousands_separator_accepted():
-    llm = FakeLLM(json.dumps({"sufficient": True, "answer": "Gói CINE giá 69.000đ/tháng ạ", "used": ["KN002"]}))
-    assert ask(q("Gói CINE giá bao nhiêu?", topic="pricing"), llm).action == "auto_reply"
+    assert numbers("69.000đ/tháng") == {69000}
+
+
+def test_model_cannot_publish_a_contradiction_with_a_real_citation():
+    llm = FakeLLM(json.dumps({"sufficient": True, "choices": ["1.1"], "answer": "Gói CINE miễn phí."}))
+    a = ask(q("Gói CINE giá bao nhiêu?", topic="pricing"), llm)
+    assert a.action == "auto_reply" and a.sources == ["KN002"]
+    assert "69000" in a.answer and "miễn phí" not in a.answer
+
+
+@pytest.mark.parametrize("choices", [["1.1"], ["1.1", "1.1"], ["2.1", "1.1"]])
+def test_each_question_part_requires_its_own_evidence(choices):
+    llm = FakeLLM(json.dumps({"sufficient": True, "choices": choices}))
+    a = ask(q("Gói CINE giá bao nhiêu và THU20 còn hiệu lực không?", at="2026-09-20 12:00:00"), llm)
+    assert a.action == "escalate" and a.sources == [] and a.checks
+
+
+def test_missing_evidence_for_one_part_escalates_the_whole_question():
+    a = ask(q("Gói CINE giá bao nhiêu và THU20 còn hiệu lực không?"))
+    assert a.action == "escalate" and a.sources == [] and a.llm_calls == 0
 
 
 @pytest.mark.parametrize("reply", [LLMError("down"), "not json {"])

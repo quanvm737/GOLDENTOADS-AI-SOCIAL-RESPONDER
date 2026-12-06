@@ -357,3 +357,25 @@ Admin hỏi bằng lời, ví dụ "Phim nào được hỏi nhiều nhất?", "
 4. Câu hỏi ngoài dữ liệu (thời tiết, kiến thức chung) bị từ chối. Bảng "Dữ liệu đã tra" luôn hiện để đối chiếu.
 
 API: `POST /analyst/ask` với `{"question": "..."}`. Cần `LLM_MODE=real`.
+
+## Bộ bench (Module 03)
+
+Bộ bench dùng Evidently để chạy kiểm tra chất lượng CSV và chấm truy xuất `Precision@10`, `Recall@10`, `F1@10`; pytest chạy các kiểm thử hệ thống theo nhóm. Cài phụ thuộc trong môi trường Python 3.12:
+
+```powershell
+.venv\Scripts\python -m pip install -r requirements.txt
+.venv\Scripts\python -m pytest
+.venv\Scripts\python -m bench.run_bench --save-baseline
+.venv\Scripts\python -m bench.run_bench
+```
+
+Chế độ mặc định `mock` không gọi mạng. Dùng `--testset retrieval` để chọn bộ truy xuất và `--llm-mode real` khi muốn đánh giá với LLM thật. `bench/baseline.json` lưu ba chỉ số ranking; `--save-baseline` tạo baseline đầu tiên hoặc ghi lại baseline hiện tại. Kết quả JSON có kiểm tra dữ liệu, chỉ số Evidently, baseline/delta, từng pytest cùng độ trễ p50/p95; file mới nhất nằm ở `bench/results/latest.json` và các lượt được lưu theo timestamp.
+
+API quản trị cung cấp `POST /bench/run` (JSON `{ "testset": "retrieval", "llm_mode": "mock" }`) và `GET /bench/latest`. Dashboard đánh giá ở `/admin/evaluation` hiển thị trạng thái data checks, kết quả kiểm thử và chênh lệch so với baseline.
+
+Đợt bổ sung Module 03 đo thêm `Precision@5` và `Recall@5`; kết quả cũng hiển thị trần lý thuyết `Precision@10` theo từng tập để đối chiếu với số nguồn liên quan đã gán trong testset.
+Baseline được lưu lại theo phiên bản hiện tại của testset và chứa đủ `Precision@5`, `Recall@5`, `Precision@10`, `Recall@10`, `F1@10`.
+
+### Chọn bộ dữ liệu cho bench
+
+Chạy bench với `--data-dir data/mock` hoặc `--data-dir data/real`; bộ test truy xuất mặc định lần lượt là `retrieval` và `retrieval_real`. Baseline nằm riêng tại `bench/baselines/mock.json` và `bench/baselines/real.json`, kết quả mới nhất tại `bench/results/mock/latest.json` và `bench/results/real/latest.json`; baseline chỉ được ghi/cập nhật khi truyền `--save-baseline`. API nhận `data: "mock"|"real"` ở `POST /bench/run` và tham số `data` ở `GET /bench/latest`; trang `/admin/evaluation` có bộ chọn dữ liệu và hiển thị bộ đang chạy.

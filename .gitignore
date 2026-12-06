@@ -7,3 +7,4 @@ data/raw/
 data/real/
 *.db
 *.db-*
+bench/results/

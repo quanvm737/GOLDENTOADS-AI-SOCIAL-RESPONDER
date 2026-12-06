@@ -1,0 +1,7 @@
+policy_id,topic,rule,action
+BP001,refund,Không tự hứa hoàn tiền; chuyển nhân viên.,escalate
+BP002,payment,Lỗi trừ tiền phải chuyển nhân viên.,escalate
+BP003,legal,Khiếu nại pháp lý phải chuyển nhân viên.,escalate
+BP004,spoiler,Không xác nhận hay tiết lộ nội dung phim.,ignore
+BP005,general,Trả lời ngắn gọn và lịch sự; xưng LumaPlay.,auto_reply
+BP006,security,Nghi ngờ lộ tài khoản phải chuyển nhân viên ngay.,escalate

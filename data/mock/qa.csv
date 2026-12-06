@@ -1,0 +1,3 @@
+qa_id,film_id,question,answer,valid_from,valid_to
+QA001,,Có thêm phụ đề tiếng Anh được không,Phụ đề tiếng Anh tùy từng phim và được chọn trong trình phát.,2026-01-01 00:00:00,
+QA002,FILM010,Phim này thuộc thể loại gì,Hộp nhạc Bãi Sậy thuộc thể loại tâm lý.,2026-01-01 00:00:00,

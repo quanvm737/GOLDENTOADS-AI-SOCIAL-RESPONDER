@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LumaPlay · AI Response Engine</title>
+<style>
+:root{--bg:#0f1220;--card:#1a1f33;--line:#2c3354;--text:#e8eaf6;--mute:#9aa3c7;--accent:#7c8cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,Segoe UI,sans-serif}
+header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:14px 22px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:19px}h2{margin:0 0 10px;font-size:15px}.mute{color:var(--mute);font-size:13px}
+main{display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;padding:16px 22px}
+@media(max-width:850px){main{grid-template-columns:1fr}}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+label{display:block;margin:10px 0 4px;font-size:13px;color:var(--mute)}
+input,textarea,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer;margin-top:12px}
+button.sample{background:transparent;border:1px solid var(--line);color:var(--text);font-size:12px;padding:5px 9px;margin:6px 6px 0 0}
+.badge{display:inline-block;border-radius:99px;padding:1px 10px;font-size:12px;font-weight:600;color:#0f1220}
+.auto_reply{background:#6ee7a8}.ask_clarify{background:#fcd34d}.escalate{background:#fda4af}.ignore{background:#9aa3c7}
+.item{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.src{color:var(--accent);font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.stats{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}.stats div{background:var(--bg);border-radius:8px;padding:6px 12px}
+</style></head><body>
+<header><h1>LumaPlay · AI Response Engine</h1><span class="mute">Dữ liệu tra cứu đang là DỮ LIỆU MÔ PHỎNG · <span id="conn">…</span></span></header>
+<main>
+<section>
+<h2>Thử một câu hỏi</h2>
+<div id="samples"></div>
+<label for="content">Câu hỏi</label><textarea id="content" rows="3"></textarea>
+<label for="film">Phim của bài đăng</label><select id="film"><option value="">(không có)</option></select>
+<label for="at">Thời điểm hỏi</label><input id="at" type="datetime-local" step="1" value="2026-10-23T23:00:00">
+<label for="history">Câu trước đó (nếu có)</label><input id="history">
+<button id="send">Hỏi</button>
+<div id="result"></div>
+</section>
+<section>
+<h2>Câu hỏi trực tiếp</h2>
+<div class="stats" id="stats"></div>
+<div id="feed"></div>
+</section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const NAMES = {auto_reply:"Tự trả lời", ask_clarify:"Hỏi lại", escalate:"Chuyển nhân viên", ignore:"Bỏ qua"};
+function el(tag, text, cls){const e=document.createElement(tag); if(text!=null)e.textContent=text; if(cls)e.className=cls; return e}
+function card(q, a, full){
+  const d=el("div",null,"item");
+  d.append(el("div","👤 "+q.content), el("div",`${q.created_at.replace("T"," ")} · ${q.film_id||"không rõ phim"}`,"mute"));
+  d.append(el("span",NAMES[a.action],"badge "+a.action));
+  if(a.answer) d.append(el("div","🤖 "+a.answer));
+  d.append(el("div",`Nguồn: ${a.sources.join(", ")||"không"} · Độ tin cậy: ${a.confidence} · ${a.reason}`,"src"));
+  if(full){ for(const s of a.steps) d.append(el("div",`• ${s.step}: ${s.detail}`,"mute"));
+    if(a.checks.length) d.append(el("div","Lỗi kiểm tra: "+a.checks.join("; "),"mute"));
+    d.append(el("div",`${a.latency_ms} ms · ${a.llm_calls} lần gọi AI`,"mute")) }
+  return d;
+}
+const SAMPLES = [
+  ["Giá hiện tại","Gói CINE giá bao nhiêu vậy ad?","","2026-10-23T23:00:00",""],
+  ["Giá lúc trước","Gói CINE giá bao nhiêu vậy ad?","","2026-09-15T10:00:00",""],
+  ["Hỏi nối tiếp","Tập đó khi nào chiếu?","FILM010","2026-10-23T23:00:00","Trước đó: Cho hỏi tập 4"],
+  ["Trước khi dời lịch","Lịch phát tập 3 khi nào?","FILM010","2026-10-20T10:00:00",""],
+  ["Sau khi dời lịch","Lịch phát tập 3 khi nào?","FILM010","2026-10-23T23:00:00",""],
+  ["Hết hiệu lực","Mã THU20 còn dùng được không?","","2026-10-23T23:00:00",""],
+  ["Thiếu phim","Tập 3 khi nào chiếu vậy?","","2026-10-23T23:00:00",""],
+  ["Nhạy cảm","Mình bị trừ tiền hai lần","","2026-10-23T23:00:00",""]];
+for(const [name,c,f,t,h] of SAMPLES){ const b=el("button",name,"sample"); b.onclick=()=>{$("content").value=c;$("film").value=f;$("at").value=t;$("history").value=h;$("send").click()}; $("samples").append(b) }
+$("send").onclick=async()=>{
+  $("result").replaceChildren(el("div","Đang xử lý…","mute"));
+  try{
+    const r=await fetch("/ask",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:$("content").value,film_id:$("film").value||null,created_at:$("at").value||null,conversation_history:$("history").value||null})});
+    const d=await r.json(); if(!r.ok) throw new Error(r.status===422?"Câu hỏi không hợp lệ":"Lỗi "+r.status);
+    $("result").replaceChildren(card(d.question,d.answer,true));
+  }catch(e){$("result").replaceChildren(el("div",e.message,"mute"))}
+};
+async function refresh(){
+  try{
+    const [s,list]=await Promise.all([fetch("/stats").then(r=>r.json()),fetch("/answers?limit=30").then(r=>r.json())]);
+    $("conn").textContent=!s.ingest?"WebSocket đang tắt":s.connected?"WebSocket đã kết nối":"WebSocket đang nối lại";
+    $("stats").replaceChildren(el("div",`Đã xử lý: ${s.total}`),el("div",`Đang chờ: ${s.waiting}`),...Object.entries(s.by_action).map(([k,v])=>el("div",`${NAMES[k]}: ${v}`)));
+    $("feed").replaceChildren(...list.map(x=>card(x.question,x.answer,false)));
+  }catch(e){$("conn").textContent="mất liên lạc với máy chủ"}
+}
+fetch("/films").then(r=>r.json()).then(l=>{for(const f of l){const o=el("option",`${f.film_id} · ${f.title}`);o.value=f.film_id;$("film").append(o)}});
+refresh(); setInterval(refresh,3000);
+</script></body></html>

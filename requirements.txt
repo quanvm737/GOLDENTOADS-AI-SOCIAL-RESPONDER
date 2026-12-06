@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+websockets
+openai
+pydantic
+python-dotenv
+pytest
+httpx
+openpyxl

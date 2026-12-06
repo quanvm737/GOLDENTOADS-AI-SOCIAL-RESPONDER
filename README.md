@@ -1,1 +1,36 @@
-# goldentoads_fa2026
+# LumaPlay — AI Response Engine (SEAL Hackathon, Track 2)
+
+Trả lời khán giả bằng thông tin có hiệu lực **tại thời điểm họ hỏi**, trích mã nguồn đã dùng; thiếu bằng chứng thì hỏi lại hoặc chuyển người.
+
+> Bộ dữ liệu tra cứu trong `data/mock/` là **dữ liệu mô phỏng**, tên cột là phỏng đoán.
+
+## Cài đặt (Windows, Python 3.11+)
+```
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+copy .env.example .env
+```
+Trong `.env`: `LLM_MODE=real` và `LLM_API_KEY=...` để dùng DeepSeek; `mock` thì không gọi mạng.
+`INGEST=on` để nhận câu hỏi từ WebSocket của BTC.
+
+## Chạy
+```
+.venv\Scripts\python -m uvicorn app.api:app --port 8000
+```
+Dashboard: http://localhost:8000 · Tài liệu API: http://localhost:8000/docs
+
+```
+POST /ask {"content":"Gói CINE giá bao nhiêu?","created_at":"2026-10-23T23:00:00","film_id":null,"conversation_history":null}
+```
+Kết quả: `action` (`auto_reply`, `ask_clarify`, `escalate`, `ignore`), `answer`, `sources`, `confidence`, `checks`, `steps`.
+
+## Kiểm thử
+```
+.venv\Scripts\python -m pytest
+.venv\Scripts\python -m eval.run_eval
+```
+
+## Cách hoạt động
+WebSocket → SQLite (lưu mọi event, mỗi `message_id` trả lời một lần) → hàng đợi → engine → API và dashboard.
+
+Engine: lọc rác → ca nhạy cảm chuyển người → hiểu câu hỏi và ngữ cảnh → chọn nguồn theo thời điểm → viết trả lời chỉ từ nguồn → kiểm tra nguồn và con số → độ tin cậy.

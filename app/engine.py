@@ -1,0 +1,77 @@
+import time
+
+from app.knowledge import KnowledgeBase
+from app.llm import LLMError, get_llm
+from app.models import Answer, Question, Source
+from app.respond import check, generate
+from app.understand import analyze
+
+ESCALATE = "LumaPlay đã ghi nhận và chuyển câu hỏi của bạn đến nhân viên hỗ trợ."
+CLARIFY = "Bạn đang hỏi về phim nào ạ? Cho LumaPlay xin tên phim nhé."
+MIN_CONFIDENCE = 0.5
+
+
+class Engine:
+    def __init__(self, kb: KnowledgeBase, llm):
+        self.kb = kb
+        self.llm = llm
+
+    def answer(self, q: Question) -> Answer:
+        start = time.perf_counter()
+        steps: list[dict] = []
+        result = self._decide(q, lambda name, detail: steps.append({"step": name, "detail": str(detail)}))
+        result.steps = steps
+        result.latency_ms = int((time.perf_counter() - start) * 1000)
+        return result
+
+    def _decide(self, q: Question, log) -> Answer:
+        def out(action, reason, answer=None, **kw):
+            log("Quyết định", f"{action}: {reason}")
+            return Answer(message_id=q.message_id, action=action, reason=reason, answer=answer, **kw)
+
+        intent = analyze(q, self.kb)
+        log("Hiểu câu hỏi", f"loại={intent.kind}, chủ đề={intent.topic}, phim={intent.film_id}, tập={intent.episode}")
+        if intent.kind == "ignore":
+            return out("ignore", intent.reason)
+        if intent.kind == "sensitive":
+            policy = self.kb.policy(intent.topic or "payment")
+            return out("escalate", intent.reason, ESCALATE, sources=[policy.code] if policy else [])
+
+        sources: list[Source]
+        if intent.kind in ("schedule", "duration"):
+            if not intent.film_id:
+                if CLARIFY in (q.conversation_history or ""):
+                    return out("escalate", "đã hỏi lại mà vẫn chưa rõ phim", ESCALATE)
+                return out("ask_clarify", "chưa biết phim nào", CLARIFY)
+            if intent.kind == "schedule":
+                sources = self.kb.schedule(intent.film_id, intent.episode, q.created_at)
+            else:
+                info = self.kb.film_info(intent.film_id)
+                sources = [info] if info else []
+        else:
+            sources = self.kb.search(q.content, intent.film_id, q.created_at, topic=intent.topic)
+        log("Nguồn hợp lệ tại " + str(q.created_at),
+            ", ".join(f"{s.code} ({s.score:.2f})" for s in sources) or "không có")
+        if not sources:
+            return out("escalate", "không có nguồn còn hiệu lực tại thời điểm hỏi", ESCALATE)
+
+        try:
+            data = generate(q, sources, self.llm)
+        except (LLMError, ValueError) as e:
+            return out("escalate", f"AI lỗi: {e}", ESCALATE, llm_calls=1)
+        if not data["sufficient"]:
+            return out("escalate", "nguồn không đủ để trả lời", ESCALATE, llm_calls=1)
+        problems = check(data["answer"], data["used"], sources, intent.episode)
+        log("Kiểm tra", "; ".join(problems) or "đạt")
+        if problems:
+            return out("escalate", "câu trả lời không qua kiểm tra", ESCALATE, checks=problems, llm_calls=1)
+        used = [s for s in sources if s.code in data["used"]]
+        confidence = round(max(s.score for s in used), 2)
+        if confidence < MIN_CONFIDENCE:
+            return out("escalate", "độ tin cậy thấp", ESCALATE, confidence=confidence, llm_calls=1)
+        return out("auto_reply", "trả lời theo nguồn", data["answer"],
+                   sources=[s.code for s in used], confidence=confidence, llm_calls=1)
+
+
+def build_engine(settings) -> Engine:
+    return Engine(KnowledgeBase.load(settings.data_dir), get_llm(settings))

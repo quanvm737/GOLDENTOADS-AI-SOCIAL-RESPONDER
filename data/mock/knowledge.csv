@@ -1,0 +1,10 @@
+knowledge_id,film_id,category,title,content,valid_from,valid_to
+KN001,,pricing,Giá gói CINE,Gói CINE giá 59000đ mỗi tháng.,2026-01-01 00:00:00,2026-10-01 00:00:00
+KN002,,pricing,Giá gói CINE mới,Gói CINE giá 69000đ mỗi tháng.,2026-10-01 00:00:00,
+KN003,,pricing,Giá gói PLUS,Gói PLUS giá 99000đ mỗi tháng.,2026-01-01 00:00:00,
+KN004,,subscription,Gói FREE,Gói FREE xem được nội dung miễn phí và có quảng cáo.,2026-01-01 00:00:00,
+KN005,,subscription,Nâng cấp gói,Có thể nâng từ CINE lên PLUS trong mục Tài khoản.,2026-01-01 00:00:00,
+KN006,,payment,Thanh toán,LumaPlay hỗ trợ thanh toán bằng thẻ ngân hàng và ví điện tử.,2026-01-01 00:00:00,
+KN007,,technical_issue,Video giật lag,Khi video giật lag hãy kiểm tra mạng và giảm chất lượng phát.,2026-01-01 00:00:00,
+KN008,,promotion,Mã THU20,Mã THU20 giảm 20% gói PLUS.,2026-09-01 00:00:00,2026-10-01 00:00:00
+KN009,,pricing,Giá gói PREMIUM,Gói PREMIUM giá 149000đ mỗi tháng.,2026-01-01 00:00:00,

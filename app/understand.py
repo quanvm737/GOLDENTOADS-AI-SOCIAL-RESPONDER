@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from app.knowledge import KnowledgeBase, norm
 from app.models import Question
 
-SENSITIVE = {"refund", "payment", "legal", "security"}
+SENSITIVE = {"refund", "legal", "security"}
 SENSITIVE_WORDS = r"tru tien|hoan tien|hoan phi|doi mat khau|mat tai khoan|khieu nai|ban quyen"
 QUESTION_WORDS = r"\?|bao nhieu|bao lau|khi nao|luc nao|the nao|o dau|lam sao|duoc khong|chua\b|dau roi"
 
@@ -24,6 +24,15 @@ def _episode(text: str) -> int | None:
     return int(found[-1]) if found else None
 
 
+FILM_WORDS = (r"the loai|noi dung|ke ve|do tuoi|may tuoi|ngon ngu|nuoc nao|phat hanh|"
+              r"(goi|free|cine|plus|premium)\b.*\bxem\b|\bxem\b.*\bgoi\b|goi nao")
+
+
+def asks_about_film(content: str) -> bool:
+    """Câu hỏi mà bảng Films trả lời được."""
+    return bool(re.search(FILM_WORDS, norm(content)))
+
+
 def analyze(q: Question, kb: KnowledgeBase) -> Intent:
     text = norm(q.content)
     history = norm(q.conversation_history or "")
@@ -36,7 +45,7 @@ def analyze(q: Question, kb: KnowledgeBase) -> Intent:
         return Intent("ignore", topic, reason="chỉ có emoji hoặc ký hiệu")
     if q.sentiment == "positive" and "?" not in text:
         return Intent("ignore", topic, reason="lời khen hoặc cảm ơn")
-    if topic in SENSITIVE or q.priority == "high" or re.search(SENSITIVE_WORDS, text):
+    if topic in SENSITIVE or q.priority == "high" or (topic == "payment" and q.sentiment == "negative") or re.search(SENSITIVE_WORDS, text):
         return Intent("sensitive", topic, reason="ca nhạy cảm, cần nhân viên")
     if re.search(r"cam on|thank", text) and not asks:
         return Intent("ignore", topic, reason="lời cảm ơn")

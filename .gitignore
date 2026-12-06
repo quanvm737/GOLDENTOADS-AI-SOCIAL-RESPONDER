@@ -4,5 +4,6 @@ __pycache__/
 *.pyc
 .pytest_cache/
 data/raw/
+data/real/
 *.db
 *.db-*

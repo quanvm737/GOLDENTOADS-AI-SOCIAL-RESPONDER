@@ -4,7 +4,7 @@ from app.knowledge import KnowledgeBase
 from app.llm import LLMError, get_llm
 from app.models import Answer, Question, Source
 from app.respond import check, generate
-from app.understand import analyze
+from app.understand import analyze, asks_about_film
 
 ESCALATE = "LumaPlay đã ghi nhận và chuyển câu hỏi của bạn đến nhân viên hỗ trợ."
 CLARIFY = "Bạn đang hỏi về phim nào ạ? Cho LumaPlay xin tên phim nhé."
@@ -46,10 +46,13 @@ class Engine:
             if intent.kind == "schedule":
                 sources = self.kb.schedule(intent.film_id, intent.episode, q.created_at)
             else:
-                info = self.kb.film_info(intent.film_id)
+                info = self.kb.film_info(intent.film_id, need_runtime=True)
                 sources = [info] if info else []
         else:
             sources = self.kb.search(q.content, intent.film_id, q.created_at, topic=intent.topic)
+            if intent.film_id and asks_about_film(q.content):
+                info = self.kb.film_info(intent.film_id)
+                sources = ([info] if info else []) + sources
         log("Nguồn hợp lệ tại " + str(q.created_at),
             ", ".join(f"{s.code} ({s.score:.2f})" for s in sources) or "không có")
         if not sources:

@@ -42,3 +42,8 @@ def test_unknown_code_finds_nothing(kb):
 
 def test_film_title_in_text(kb):
     assert kb.find_film(None, "bai say tap 3 chieu chua") == "FILM010"
+
+
+def test_source_states_validity_end(kb):
+    s = kb.search("mã THU20 còn hiệu lực chứ", None, at("2026-09-18 10:00:00"), topic="promotion")[0]
+    assert s.code == "KN008" and "01/10/2026" in s.text

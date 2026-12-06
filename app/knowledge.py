@@ -40,6 +40,8 @@ def vn_time(value: datetime) -> str:
 
 
 def _read(path: Path) -> list[dict]:
+    if not path.exists():            # bảng chưa được cấp: coi như không có nguồn
+        return []
     with path.open(encoding="utf-8-sig", newline="") as f:
         return list(csv.DictReader(f))
 
@@ -58,6 +60,8 @@ class KnowledgeBase:
     @classmethod
     def load(cls, data_dir) -> "KnowledgeBase":
         d = Path(data_dir)
+        if not (d / "films.csv").exists():
+            raise FileNotFoundError(f"Không thấy {d / 'films.csv'}")
         films = {r["film_id"]: r for r in _read(d / "films.csv")}
         entries = []
         for table, file, key, title, body in (
@@ -72,7 +76,9 @@ class KnowledgeBase:
                     "text": r[body] if table == "Knowledge" else f"Hỏi: {r[title]}. Đáp: {r[body]}",
                     "valid_from": when(r.get("valid_from")), "valid_to": when(r.get("valid_to")),
                 })
-        return cls(films, _read(d / "schedule_history.csv"), entries, _read(d / "brand_policy.csv"))
+        kb = cls(films, _read(d / "schedule_history.csv"), entries, _read(d / "brand_policy.csv"))
+        kb.name = d.name
+        return kb
 
     def find_film(self, film_id: str | None, text: str) -> str | None:
         """Tên phim viết trong câu thắng; không có thì theo film_id của bài đăng."""
@@ -88,12 +94,30 @@ class KnowledgeBase:
     def title(self, film_id: str) -> str:
         return self.films.get(film_id, {}).get("title", film_id)
 
-    def film_info(self, film_id: str) -> Source | None:
+    def film_info(self, film_id: str, need_runtime: bool = False) -> Source | None:
         film = self.films.get(film_id)
-        if not film or not film.get("duration_min"):
+        if not film:
             return None
-        return Source(code=film_id, table="Films",
-                      text=f"Phim {film['title']} có thời lượng {film['duration_min']} phút.")
+        runtime = film.get("runtime_minutes") or film.get("duration_min")
+        if need_runtime and not runtime:
+            return None
+        parts = [f"Phim {film['title']}"]
+        if runtime:
+            parts.append(f"thời lượng {runtime} phút")
+        kind = {"movie": "phim lẻ", "series": "phim bộ"}.get(film.get("content_type") or "")
+        genre = ", ".join(x for x in (film.get("genre"), film.get("subgenre")) if x)
+        for label, value in (("loại", kind), ("thể loại", genre), ("ngôn ngữ", film.get("language")),
+                             ("sản xuất", film.get("origin_country")), ("độ tuổi", film.get("age_rating")),
+                             ("thuộc gói", film.get("access_tier")), ("trạng thái", film.get("status"))):
+            if value:
+                parts.append(f"{label} {value}")
+        text = "; ".join(parts) + "."
+        released = when(film.get("release_at"))
+        if released:
+            text += f" Phát hành {vn_time(released)}."
+        if film.get("synopsis"):
+            text += f" Nội dung: {film['synopsis']}"
+        return Source(code=film_id, table="Films", text=text)
 
     def schedule(self, film_id: str, episode_no: int | None, at: datetime) -> list[Source]:
         latest: dict[int, dict] = {}
@@ -142,7 +166,10 @@ class KnowledgeBase:
                 elif hit:
                     score += 0.3
             if score >= MIN_SCORE:
-                found.append(Source(code=e["code"], table=e["table"], text=e["text"], score=min(score, 1.0),
+                text = e["text"]
+                if e["valid_to"]:
+                    text += f" (Hiệu lực đến {vn_time(e['valid_to'])}.)"
+                found.append(Source(code=e["code"], table=e["table"], text=text, score=min(score, 1.0),
                                     valid_from=e["valid_from"], valid_to=e["valid_to"]))
         found.sort(key=lambda s: (-s.score, -(s.valid_from or datetime.min).timestamp() if s.valid_from else 0))
         return found[:k]

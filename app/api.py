@@ -89,7 +89,8 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
 
     @app.get("/stats")
     def stats():
-        return {**store.stats(), "ingest": ingest, "connected": status["connected"],
+        kb = getattr(engine, "kb", None)
+        return {**store.stats(), "data": getattr(kb, "name", ""), "ingest": ingest, "connected": status["connected"],
                 "waiting": app.state.queue.qsize()}
 
     @app.get("/films")

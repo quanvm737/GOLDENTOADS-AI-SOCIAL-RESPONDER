@@ -4,6 +4,10 @@ Trả lời khán giả bằng thông tin có hiệu lực **tại thời điể
 
 > Bộ dữ liệu tra cứu trong `data/mock/` là **dữ liệu mô phỏng**, tên cột là phỏng đoán.
 
+## Dữ liệu tra cứu
+Đặt `DATA_DIR` trong `.env`. Mỗi bảng là một file CSV (UTF-8): `films.csv` (bắt buộc), `episodes.csv`, `schedule_history.csv`, `knowledge.csv`, `qa.csv`, `brand_policy.csv`. Bảng nào thiếu thì câu hỏi cần bảng đó được chuyển nhân viên, không đoán.
+Dữ liệu của ban tổ chức để trong `data/real/` và không đưa lên Git.
+
 ## Cài đặt (Windows, Python 3.11+)
 ```
 python -m venv .venv

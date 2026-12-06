@@ -103,3 +103,12 @@ def test_sensitive_escalates(content, topic):
 
 def test_thanks_without_sentiment_ignored():
     assert ask(q("Đã tắt được tự gia hạn trên laptop, cảm ơn ad đã hướng dẫn.", topic="subscription")).action == "ignore"
+
+
+def test_plain_payment_question_is_answered():
+    a = ask(q("Có thanh toán bằng ví điện tử không?", topic="payment", priority="low", sentiment="neutral"))
+    assert a.action == "auto_reply" and a.sources == ["KN006"]
+
+
+def test_payment_problem_still_escalates():
+    assert ask(q("Thanh toán xong mà gói không mở", topic="payment", sentiment="negative")).action == "escalate"

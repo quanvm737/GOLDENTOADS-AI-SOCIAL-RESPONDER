@@ -18,7 +18,7 @@ button.sample{background:transparent;border:1px solid var(--line);color:var(--te
 .item{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}.src{color:var(--accent);font-family:ui-monospace,Consolas,monospace;font-size:13px}
 .stats{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}.stats div{background:var(--bg);border-radius:8px;padding:6px 12px}
 </style></head><body>
-<header><h1>LumaPlay · AI Response Engine</h1><span class="mute">Dữ liệu tra cứu đang là DỮ LIỆU MÔ PHỎNG · <span id="conn">…</span></span></header>
+<header><h1>LumaPlay · AI Response Engine</h1><span class="mute"><span id="data">…</span> · <span id="conn">…</span></span></header>
 <main>
 <section>
 <h2>Thử một câu hỏi</h2>
@@ -52,6 +52,9 @@ function card(q, a, full){
   return d;
 }
 const SAMPLES = [
+  ["Thể loại phim","Phim này thuộc thể loại gì thế?","FILM008","2026-10-23T23:00:00",""],
+  ["Thời lượng","Phim này dài bao nhiêu phút?","FILM002","2026-10-23T23:00:00",""],
+  ["Gói xem phim","Gói FREE có xem được phim này ko?","FILM002","2026-10-23T23:00:00",""],
   ["Giá hiện tại","Gói CINE giá bao nhiêu vậy ad?","","2026-10-23T23:00:00",""],
   ["Giá lúc trước","Gói CINE giá bao nhiêu vậy ad?","","2026-09-15T10:00:00",""],
   ["Hỏi nối tiếp","Tập đó khi nào chiếu?","FILM010","2026-10-23T23:00:00","Trước đó: Cho hỏi tập 4"],
@@ -72,6 +75,7 @@ $("send").onclick=async()=>{
 async function refresh(){
   try{
     const [s,list]=await Promise.all([fetch("/stats").then(r=>r.json()),fetch("/answers?limit=30").then(r=>r.json())]);
+    $("data").textContent=s.data==="mock"?"Dữ liệu tra cứu: MÔ PHỎNG":"Dữ liệu tra cứu: "+s.data;
     $("conn").textContent=!s.ingest?"WebSocket đang tắt":s.connected?"WebSocket đã kết nối":"WebSocket đang nối lại";
     $("stats").replaceChildren(el("div",`Đã xử lý: ${s.total}`),el("div",`Đang chờ: ${s.waiting}`),...Object.entries(s.by_action).map(([k,v])=>el("div",`${NAMES[k]}: ${v}`)));
     $("feed").replaceChildren(...list.map(x=>card(x.question,x.answer,false)));

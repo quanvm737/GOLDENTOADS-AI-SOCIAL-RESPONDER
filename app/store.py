@@ -1,7 +1,7 @@
 import json
 import sqlite3
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 from collections import Counter
 from pathlib import Path
 
@@ -20,6 +20,8 @@ class Store:
         self.db = sqlite3.connect(str(path), check_same_thread=False)
         with self.lock, self.db:
             self.db.execute("CREATE TABLE IF NOT EXISTS events(event_id TEXT PRIMARY KEY, message_id TEXT, raw TEXT)")
+            if "received_at" not in [c[1] for c in self.db.execute("PRAGMA table_info(events)")]:
+                self.db.execute("ALTER TABLE events ADD COLUMN received_at TEXT")      # DB cũ: thêm cột giờ nhận
             self.db.execute("CREATE TABLE IF NOT EXISTS claims(message_id TEXT PRIMARY KEY)")
             self.db.execute("CREATE TABLE IF NOT EXISTS admin_knowledge(id INTEGER PRIMARY KEY AUTOINCREMENT,"
                             " data TEXT, active INTEGER DEFAULT 1)")
@@ -40,9 +42,21 @@ class Store:
             return self.db.execute(sql, args).fetchall()
 
     def save_event(self, raw: dict) -> bool:
-        return self._write("INSERT OR IGNORE INTO events VALUES(?,?,?)",
+        return self._write("INSERT OR IGNORE INTO events(event_id, message_id, raw, received_at) VALUES(?,?,?,?)",
                            (raw["event_id"], (raw.get("payload") or {}).get("message_id"),
-                            json.dumps(raw, ensure_ascii=False)))
+                            json.dumps(raw, ensure_ascii=False), datetime.now().isoformat(timespec="seconds")))
+
+    def live_status(self) -> dict:
+        """Tình trạng luồng nhận trực tiếp: tốc độ, lần nhận cuối, và các sự kiện gần đây là phát lại hay mới."""
+        now = datetime.now()
+        total, replays = self._read("SELECT COUNT(*), COALESCE(SUM(json_extract(raw, '$.is_replay') = 1), 0) FROM events")[0]
+        since = (now - timedelta(seconds=60)).isoformat(timespec="seconds")
+        per_minute = self._read("SELECT COUNT(*) FROM events WHERE received_at >= ?", (since,))[0][0]
+        recent = self._read("SELECT json_extract(raw, '$.is_replay'), received_at FROM events ORDER BY rowid DESC LIMIT 20")
+        last = next((r[1] for r in recent if r[1]), None)
+        return {"events": total, "replays": replays, "per_minute": per_minute,
+                "last_event_age_s": round((now - datetime.fromisoformat(last)).total_seconds()) if last else None,
+                "recent_total": len(recent), "recent_new": sum(1 for r in recent if r[0] != 1)}
 
     def claim(self, message_id: str) -> bool:
         return self._write("INSERT OR IGNORE INTO claims VALUES(?)", (message_id,))

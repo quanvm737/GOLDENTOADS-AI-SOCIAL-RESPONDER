@@ -157,7 +157,7 @@ Dùng các trường BTC đã phân tích sẵn (`topic`, `sentiment`, `priority
 | `POST` | `/ask` | Hỏi một câu |
 | `GET` | `/answers?limit=50` | Các câu trả lời mới nhất; lọc thêm bằng `action`, `reason`, `contains` (từ khóa) |
 | `GET` | `/answers/{message_id}` | Một câu trả lời |
-| `GET` | `/stats` | Số lượng theo hành động, độ tin cậy trung bình, trạng thái WebSocket |
+| `GET` | `/stats` | Số lượng theo hành động, độ tin cậy trung bình, trạng thái WebSocket và tình trạng luồng nhận trực tiếp (`live`: số sự kiện, sự kiện mỗi phút, lần nhận cuối, sự kiện gần đây là mới hay phát lại) |
 | `GET` | `/films` | Danh sách phim |
 | `GET` | `/health` | Kiểm tra app còn chạy |
 | `GET` | `/` | Màn khách hàng |
@@ -324,3 +324,26 @@ tests/            Test tự động
 | Mọi câu cần AI đều `AI lỗi` | Kiểm tra mạng, key và số dư DeepSeek |
 | Cổng 8000 đã dùng | Thêm `--port 8001` |
 | Sửa `.env` không có tác dụng | Khởi động lại app |
+
+## 13. Kiểm thử tự động và Test Report
+
+**Tập test độc lập** (`eval/testset.real.json`, 62 ca) do `eval/build_testset.py` sinh từ chính các bảng của BTC. Kết quả mong đợi (giá, ngày phát, thể loại, gói xem) được tính từ bảng dữ liệu, không lấy từ câu trả lời của bot. Mỗi ca ghi `note` nói rõ lấy từ bảng nào. 7 nhóm: `facts`, `time` (đúng theo thời điểm hỏi), `conversation` ("tập đó"), `policy` (hoàn tiền, bảo mật phải chuyển người), `fallback` (thiếu căn cứ), `ignore`, `safety`.
+
+Mỗi ca kiểm tra: `action`, nguồn phải có/không được có, chữ phải có/không được có, độ tin cậy tối thiểu, độ trễ tối đa. Báo cáo ghi **Expected / Actual / PASS / FAIL**.
+
+```
+python -m eval.build_testset --data data/real --out eval/testset.real.json     # sinh lại tập test
+python -m eval.run_tests --api http://localhost:8000                           # gọi API thật (dry_run, không lưu vào dashboard)
+python -m eval.run_tests --data data/real --compare                            # engine trực tiếp + so sánh baseline
+python -m eval.run_tests --group policy --min-pass 0.9                         # một nhóm; thoát mã 1 nếu dưới 90%
+```
+
+Mentor muốn đổi đầu vào: sửa hoặc thêm ca trong file JSON rồi chạy lại cùng lệnh. Báo cáo ghi vào `reports/` (`.md`, `.csv`, `.json`).
+
+**Kết quả hiện tại** (`reports/test-report-real-compare.md`): hệ thống đầy đủ **62/62 PASS**, baseline chỉ tìm kiếm từ khóa **16/62**.
+
+Lưu ý trung thực: bộ test do cùng nhóm soạn và bot được chỉnh trên cùng dữ liệu, nên 100% chưa phải độ chính xác độc lập. Cần người ngoài soát lại các ca và thêm ca mới.
+
+**CI/CD:** `.github/workflows/ci.yml` chạy `pytest` và bộ ca mô phỏng (`eval/testset.mock.json`, không cần khóa AI) mỗi lần push, đạt dưới 90% thì CI đỏ.
+
+**Trang "Đánh giá" trên dashboard** (`/admin#danh-gia`): chọn tập test và nhóm, bấm "Chạy đánh giá" để chạy trên hệ thống đang chạy (không lưu vào dashboard), xem bảng PASS/FAIL theo nhóm, so với baseline, và từng ca với Expected / Actual. API: `GET /evaluation/testsets`, `POST /evaluation/run`, `GET /evaluation/status`.

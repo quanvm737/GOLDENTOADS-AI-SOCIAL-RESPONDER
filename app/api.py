@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import threading
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -14,6 +15,9 @@ from app.config import WS_URL, Settings
 from app.ingest import run_ingest
 from app.insights import summarize
 from app.validate import validate
+from eval.baseline import BaselineEngine
+from eval.harness import EngineRunner, compare as compare_runs, run as run_eval
+from eval.testset import load as load_testset
 from app.models import Answer, Question
 
 log = logging.getLogger("api")
@@ -49,6 +53,12 @@ class StaffReply(BaseModel):
     ai_draft: str | None = Field(default=None, max_length=2000)
 
 
+class EvalRun(BaseModel):
+    testset: str
+    group: str | None = None
+    compare: bool = True
+
+
 class Ask(BaseModel):
     content: str = Field(max_length=1000)
     film_id: str | None = None
@@ -58,19 +68,24 @@ class Ask(BaseModel):
     topic: str | None = None
     user_id: str | None = Field(default=None, max_length=64)      # người gửi giả lập khi thử trên dashboard
     platform: str | None = Field(default=None, max_length=32)
+    sentiment: str | None = None
+    priority: str | None = None
+    spam: bool = False
+    dry_run: bool = False          # true: chạy engine nhưng không lưu gì (dùng cho bộ test tự động)
 
 
 def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int = 8) -> FastAPI:
     status = {"connected": False}
 
-    def process(q: Question) -> Answer:
+    def process(q: Question, save: bool = True) -> Answer:
         try:
             a = engine.answer(q)
         except Exception as e:
             log.exception("lỗi xử lý %s", q.message_id)
             a = Answer(message_id=q.message_id, action="escalate", reason=f"lỗi hệ thống: {type(e).__name__}",
                        answer="LumaPlay đã chuyển câu hỏi của bạn đến nhân viên hỗ trợ.")
-        store.save_answer(q, a)
+        if save:
+            store.save_answer(q, a)
         return a
 
     async def worker(queue):
@@ -105,9 +120,10 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
         if not body.content.strip():
             raise HTTPException(422, "Câu hỏi trống")
         data = body.model_dump()
+        dry_run = data.pop("dry_run")
         data["created_at"] = data["created_at"] or datetime.now().replace(microsecond=0)
-        q = Question(message_id=f"ASK-{uuid.uuid4().hex[:10]}", **data)
-        a = process(q)
+        q = Question(message_id=f"{'EVAL' if dry_run else 'ASK'}-{uuid.uuid4().hex[:10]}", **data)
+        a = process(q, save=not dry_run)
         return {"question": q, "answer": a}
 
     @app.get("/answers")
@@ -226,6 +242,57 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
         if not found:
             raise HTTPException(404, "Chưa có phản hồi")
         return {"status": found["status"], "text": found["text"]}
+
+    eval_dir = Path(__file__).resolve().parent.parent / "eval"
+    job = {"state": "idle"}
+
+    @app.get("/evaluation/testsets")
+    def evaluation_testsets():
+        """Các tập test trong thư mục eval/ (testset*.json)."""
+        out = []
+        for p in sorted(eval_dir.glob("testset*.json")):
+            try:
+                cases = load_testset(p)
+            except Exception:
+                continue
+            groups: dict[str, int] = {}
+            for c in cases:
+                groups[c.get("group", "")] = groups.get(c.get("group", ""), 0) + 1
+            out.append({"name": p.name, "cases": len(cases), "groups": groups})
+        return out
+
+    def _evaluate(path, group, compare_baseline):
+        try:
+            cases = [c for c in load_testset(path) if not group or c.get("group") == group]
+            runs = {"Hệ thống đầy đủ": run_eval(cases, EngineRunner(engine, "api"), workers=4, meta={"testset": path.name})}
+            kb = getattr(engine, "kb", None)
+            if compare_baseline and kb:
+                runs["Baseline (chỉ tìm kiếm từ khóa)"] = run_eval(cases, EngineRunner(BaselineEngine(kb), "baseline"), workers=4)
+            main = runs["Hệ thống đầy đủ"]
+            job.update(state="done", summary=main["summary"], meta=main["meta"], results=main["results"],
+                       comparison=compare_runs(runs) if len(runs) > 1 else None, finished_at=datetime.now().isoformat(timespec="seconds"))
+        except Exception as e:
+            log.exception("lỗi chạy đánh giá")
+            job.update(state="error", error=f"{type(e).__name__}: {e}")
+
+    @app.post("/evaluation/run")
+    def evaluation_run(body: EvalRun):
+        path = (eval_dir / body.testset).resolve()
+        if path.parent != eval_dir or not path.name.startswith("testset") or path.suffix != ".json" or not path.exists():
+            raise HTTPException(422, "Tập test không hợp lệ")
+        cases = load_testset(path)
+        if body.group and not any(c.get("group") == body.group for c in cases):
+            raise HTTPException(422, "Không có nhóm này trong tập test")
+        if job.get("state") == "running":
+            raise HTTPException(409, "Đang có một lượt đánh giá chạy")
+        job.clear()
+        job.update(state="running", started_at=datetime.now().isoformat(timespec="seconds"), testset=path.name, total=len(cases))
+        threading.Thread(target=_evaluate, args=(path, body.group, body.compare), daemon=True).start()
+        return {"state": "running"}
+
+    @app.get("/evaluation/status")
+    def evaluation_status():
+        return job
 
     @app.get("/validation")
     def validation():
@@ -380,7 +447,7 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
     def stats():
         kb = getattr(engine, "kb", None)
         return {**store.stats(), "data": getattr(kb, "name", ""), "ingest": ingest, "connected": status["connected"],
-                "waiting": app.state.queue.qsize()}
+                "waiting": app.state.queue.qsize(), "live": store.live_status()}
 
     @app.get("/films")
     def films():

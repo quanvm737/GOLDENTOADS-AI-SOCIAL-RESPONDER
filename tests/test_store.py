@@ -145,3 +145,34 @@ def test_recent_can_tell_social_questions_from_dashboard_tests(tmp_path):
         s.save_answer(Question(message_id=mid, content=mid, created_at="2026-10-23 10:00:00"), Answer(message_id=mid, action="auto_reply"))
     ids = lambda origin: sorted(r["question"]["message_id"] for r in s.recent(50, origin=origin))
     assert ids("social") == ["MSG1", "MSG2"] and ids("test") == ["ASK-1"] and ids(None) == ["ASK-1", "MSG1", "MSG2"]
+
+
+def replay_event(eid, mid, replay):
+    e = event(eid, mid)
+    e["is_replay"] = replay
+    return e
+
+
+def test_live_status_reports_rate_age_and_replays(tmp_path):
+    s = Store(tmp_path / "live.db")
+    assert s.live_status() == {"events": 0, "replays": 0, "per_minute": 0, "last_event_age_s": None, "recent_new": 0, "recent_total": 0}
+    s.save_event(replay_event("E1", "M1", True))
+    s.save_event(replay_event("E2", "M2", True))
+    s.save_event(replay_event("E3", "M3", False))
+    live = s.live_status()
+    assert (live["events"], live["replays"], live["per_minute"]) == (3, 2, 3)
+    assert live["recent_total"] == 3 and live["recent_new"] == 1 and 0 <= live["last_event_age_s"] < 5
+
+
+def test_old_database_without_receive_time_still_opens(tmp_path):
+    import sqlite3
+    path = tmp_path / "old.db"
+    db = sqlite3.connect(path)
+    db.execute("CREATE TABLE events(event_id TEXT PRIMARY KEY, message_id TEXT, raw TEXT)")
+    db.execute("INSERT INTO events VALUES('E0','M0','{\"is_replay\": true}')")
+    db.commit()
+    db.close()
+    s = Store(path)
+    s.save_event(replay_event("E1", "M1", False))
+    live = s.live_status()
+    assert live["events"] == 2 and live["per_minute"] == 1 and live["replays"] == 1

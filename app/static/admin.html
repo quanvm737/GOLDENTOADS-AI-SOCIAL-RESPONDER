@@ -52,6 +52,10 @@ input,select,textarea{width:100%;background:#0a0a0c;border:1px solid var(--line)
 .tl-stats{display:flex;gap:10px 28px;flex-wrap:wrap;margin:14px 0 6px}.tl-stats div{font-size:12px;color:var(--mute)}.tl-stats b{display:block;color:var(--text);font-size:21px;letter-spacing:-.02em;line-height:1.2}.tl-stats b small{font-size:12px;font-weight:500;color:var(--mute);margin-left:4px}
 .tl-wrap{position:relative}.tl-tip{position:absolute;pointer-events:none;z-index:5;min-width:190px;background:var(--text);color:var(--panel);padding:10px 14px;border-radius:12px;font-size:12px;line-height:1.7;box-shadow:0 8px 24px #0003;transform:translate(-50%,-100%)}.tl-tip b{display:block;font-size:13px;margin-bottom:2px}.tl-tip i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px}.tl-tip span{float:right;margin-left:18px;font-variant-numeric:tabular-nums}
 .hit-area{fill:transparent}.hit-area:hover{fill:var(--text);fill-opacity:.05}.guide{stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3;pointer-events:none}.grid-line{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}.peak{font-size:13px;font-weight:800;fill:var(--text)}
+.live{display:inline-flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-top:14px;padding:7px 16px;border:1px solid var(--line);border-radius:99px;font-size:13px;background:var(--panel);color:var(--mute)}.live b{color:var(--text)}.live .pulse{width:9px;height:9px;border-radius:50%;background:var(--dim);flex:none}.live .sep{color:var(--dim)}
+.live.on .pulse{background:#22c55e;animation:livepulse 1.6s infinite}.live.warn .pulse{background:var(--amber)}.live.warn{border-color:var(--amber)}
+@keyframes livepulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.55)}70%{box-shadow:0 0 0 9px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+@media(prefers-reduced-motion:reduce){.live.on .pulse{animation:none}}
 .alert{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;border:1px solid var(--red);background:var(--red-soft);color:var(--rose);border-radius:14px;padding:14px 20px;margin-bottom:20px}.alert b{color:var(--text)}.alert .quote{flex:1 1 260px;color:var(--mute);font-size:13px;background:transparent;border-color:var(--rose)}.alert .btn{margin:0}
 .grid-a,.grid-b{display:grid;gap:20px;margin-bottom:20px;align-items:stretch}.grid-a{grid-template-columns:minmax(320px,4fr) minmax(0,8fr)}.grid-b{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid-a>.card,.grid-b>.card{margin-bottom:0}
 .donut-wrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:8px}.donut-wrap svg{width:170px;height:170px;flex:none}.donut-total{font:800 22px/1 inherit;fill:var(--text)}.donut-sub{font-size:7px;fill:var(--mute)}
@@ -109,13 +113,14 @@ footer{padding:0 40px 30px;color:var(--dim);font-size:12px;display:flex;justify-
   <a href="#ho-tro" data-nav="ho-tro"><svg viewBox="0 0 24 24"><path d="M3 12h5l2 3h4l2-3h5M5 5h14l2 7v7H3v-7Z"/></svg>Hộp hỗ trợ<span class="count" id="nav-pending"></span></a>
   <a href="#kien-thuc" data-nav="kien-thuc"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2ZM4 19V5"/></svg>Kiến thức</a>
   <a href="#du-lieu" data-nav="du-lieu"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Kiểm tra dữ liệu</a>
+  <a href="#danh-gia" data-nav="danh-gia"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Đánh giá</a>
  </nav>
 </aside>
 <main class="content">
 
 <!-- ============ TỔNG QUAN ============ -->
 <div id="v-tong-quan">
- <div class="hero"><div><h1>Tổng quan</h1><p>Theo dõi tình hình xử lý và những chủ đề khán giả đang quan tâm.</p></div><span class="tag" id="data-tag">Đang tải dữ liệu…</span></div>
+ <div class="hero"><div><h1>Tổng quan</h1><p>Theo dõi tình hình xử lý và những chủ đề khán giả đang quan tâm.</p><div class="live" id="live-line" role="status" aria-live="polite"></div></div><span class="tag" id="data-tag">Đang tải dữ liệu…</span></div>
  <div class="card strip" id="strip">
   <div><small>Câu đã xử lý</small><b id="ov-total">–</b></div>
   <div><small>Đang chờ</small><b id="ov-waiting">–</b></div>
@@ -223,6 +228,16 @@ footer{padding:0 40px 30px;color:var(--dim);font-size:12px;display:flex;justify-
  <section class="card" id="validation"><button class="btn" id="val-run" style="margin-top:0">Chạy kiểm tra</button><span id="val-msg" class="mute" style="margin-left:12px"></span><div id="val-out" class="table-wrap" style="margin-top:16px"></div></section>
 </div>
 
+<!-- ============ ĐÁNH GIÁ ============ -->
+<div id="v-danh-gia" hidden>
+ <div class="hero"><div><h1>Đánh giá</h1><p>Chạy tập test độc lập trên hệ thống thật, xem Expected / Actual / PASS / FAIL và so với baseline. Không lưu gì vào dashboard.</p></div></div>
+ <section class="card">
+  <div class="toolbar"><label>Tập test <select id="ev-set"></select></label><label>Nhóm <select id="ev-group"><option value="">Tất cả</option></select></label>
+   <label class="chk"><input type="checkbox" id="ev-compare" checked> So với baseline</label><button class="btn" id="ev-run" style="margin-top:0">Chạy đánh giá</button><span id="ev-msg" class="mute" role="status"></span></div>
+  <div id="ev-out"></div>
+ </section>
+</div>
+
 </main></div>
 <dialog id="asker-dialog" aria-labelledby="asker-title"><button class="btn line close" id="asker-close" type="button">Đóng ✕</button><h2 id="asker-title" style="margin-top:0">Người hỏi</h2><p class="mute">Hệ thống chỉ biết mã ẩn danh của người dùng mạng xã hội, không có tên hay thông tin cá nhân.</p><div id="asker-content"></div></dialog>
 <dialog id="evidence-dialog" aria-labelledby="detail-title"><button class="btn line close" id="detail-close">Đóng ✕</button><h2 id="detail-title" style="margin-top:0">Chi tiết &amp; kiểm chứng</h2><div id="evidence-content"></div></dialog>
@@ -248,7 +263,7 @@ function trust(a){
 function filmName(id){return id?(titles[id]||id):'không rõ phim'}
 
 /* ---------- điều hướng ---------- */
-const VIEWS={'tong-quan':'v-tong-quan','cau-hoi-truc-tiep':'v-cau-hoi-truc-tiep','bao-cao':'v-bao-cao','ho-tro':'v-ho-tro','kien-thuc':'v-kien-thuc','du-lieu':'v-du-lieu'};
+const VIEWS={'tong-quan':'v-tong-quan','cau-hoi-truc-tiep':'v-cau-hoi-truc-tiep','bao-cao':'v-bao-cao','ho-tro':'v-ho-tro','kien-thuc':'v-kien-thuc','du-lieu':'v-du-lieu','danh-gia':'v-danh-gia'};
 
 let validated=false;
 function route(h){
@@ -263,6 +278,7 @@ function route(h){
   if(view==='bao-cao')refresh();
   if(view==='ho-tro') loadInbox();
   if(view==='kien-thuc') loadAdmin();
+  if(view==='danh-gia')loadEval();
   if(view==='du-lieu'&&!validated){validated=true;$('val-run').click()}
 }
 window.addEventListener('hashchange',()=>route(location.hash.slice(1)));
@@ -392,12 +408,24 @@ function drawGaps(o){
     acts.append(see,add);if(g.example)row.append(m,el('div','Ví dụ: “'+g.example.content+'”','mute'),acts);box.append(row);
   }
 }
+function drawLive(s){
+  const box=$('live-line'),l=s.live||{},sep=()=>el('span','·','sep');box.className='live';box.replaceChildren(el('i',null,'pulse'));
+  if(!s.ingest){box.append(el('span','Nhận dữ liệu trực tiếp từ BTC đang tắt'));return}
+  if(!s.connected){box.classList.add('warn');box.append(el('b','Đang nối lại với BTC…'));return}
+  if(!l.events){box.classList.add('on');box.append(el('b','Đã kết nối'),sep(),el('span','đang chờ dữ liệu từ BTC'));return}
+  const age=l.last_event_age_s,ago=age==null?'chưa rõ':age<5?'vừa xong':age<60?`${age} giây trước`:`${Math.round(age/60)} phút trước`;
+  if(age!=null&&age>120){box.classList.add('warn');box.append(el('b','Đã kết nối nhưng chưa có dữ liệu mới'),sep(),el('span','nhận lần cuối '+ago));return}
+  box.classList.add('on');
+  box.append(el('b','Đang nhận trực tiếp từ BTC'),sep(),el('span',`${l.per_minute} sự kiện/phút`),sep(),el('span','nhận lần cuối '+ago),sep(),
+    el('span',l.recent_new?`${l.recent_new}/${l.recent_total} sự kiện gần đây là bình luận mới`:'BTC đang phát lại dữ liệu cũ, không tốn AI'));
+}
 async function loadOverview(){
   try{
     const [s,ins,ov]=await Promise.all([fetch('/stats').then(r=>r.json()),fetch('/insights').then(r=>r.json()),fetch('/overview').then(r=>r.json())]);
     drawAttention(ov.attention);drawDonut(ov);drawTimeline(ov);drawTopics(ov);drawGaps(ov);
     $('ov-total').textContent=s.total;$('ov-waiting').textContent=s.waiting;$('ov-auto').textContent=s.by_action.auto_reply||0;$('ov-conf').textContent=(s.avg_confidence||0).toFixed(2);
     $('ov-count').textContent=`${ins.total} câu đã xử lý`;
+    drawLive(s);
     $('data-tag').textContent=s.data==='mock'?'Dữ liệu mô phỏng':'Dữ liệu BTC cấp';
     $('conn').replaceChildren(el('i',null,'dot'+(s.ingest&&s.connected?'':' off')),document.createTextNode(!s.ingest?'WebSocket đang tắt':s.connected?'WebSocket đã kết nối':'WebSocket đang nối lại'));
     rankList($('ov-words'),ins.words.slice(0,7).map(w=>[w.text,w.count,w.text]),'contains');
@@ -536,6 +564,50 @@ $('val-run').onclick=async()=>{
   for(const i of l){const r=el('tr');for(const [x,c] of [[i.severity==='error'?'Lỗi':'Cảnh báo',i.severity==='error'?'err':'warn'],[i.table],[i.check],[i.count],[i.examples.join(' · ')]])r.append(el('td',x,c));t.append(r)}
   $('val-out').replaceChildren(l.length?t:'');
 };
+
+/* ---------- đánh giá ---------- */
+let evSets=[],evTimer=null;
+async function loadEval(){
+  if(!evSets.length){evSets=await fetch('/evaluation/testsets').then(r=>r.json());
+    $('ev-set').replaceChildren(...evSets.map(s=>{const o=el('option',`${s.name} (${s.cases} ca)`);o.value=s.name;return o}));$('ev-set').onchange=fillGroups;fillGroups()}
+  const st=await fetch('/evaluation/status').then(r=>r.json());
+  if(st.state==='running')pollEval();else if(st.state==='done'||st.state==='error')drawEval(st)
+}
+function fillGroups(){const s=evSets.find(x=>x.name===$('ev-set').value);
+  $('ev-group').replaceChildren(...[['','Tất cả']].concat(Object.keys(s?s.groups:{}).map(g=>[g,`${g} (${s.groups[g]})`])).map(([v,t])=>{const o=el('option',t);o.value=v;return o}))}
+$('ev-run').onclick=async()=>{
+  $('ev-run').disabled=true;$('ev-msg').textContent='Đang gửi…';
+  const r=await fetch('/evaluation/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({testset:$('ev-set').value,group:$('ev-group').value||null,compare:$('ev-compare').checked})});
+  if(!r.ok){$('ev-msg').textContent=(await r.json()).detail||'Không chạy được';$('ev-run').disabled=false;return}
+  pollEval()};
+function pollEval(){
+  $('ev-run').disabled=true;clearTimeout(evTimer);
+  evTimer=setTimeout(async()=>{const st=await fetch('/evaluation/status').then(r=>r.json());
+    if(st.state==='running'){$('ev-msg').textContent=`Đang chạy ${st.total} ca… (có thể mất ít phút nếu dùng AI thật)`;pollEval()}else drawEval(st)},1500)}
+function drawEval(st){
+  $('ev-run').disabled=false;const out=$('ev-out');
+  if(st.state==='error'){$('ev-msg').textContent='';out.replaceChildren(el('p','Lỗi khi chạy: '+st.error,'mute'));return}
+  const s=st.summary,pct=Math.round(s.pass_rate*100);
+  if(st.meta&&st.meta.testset&&evSets.some(x=>x.name===st.meta.testset)){$('ev-set').value=st.meta.testset;fillGroups()}
+  $('ev-msg').textContent=`Xong lúc ${st.finished_at.slice(11)}`;
+  const box=el('div');
+  const kpi=el('div','','kpis');
+  for(const [n,l] of [[`${s.passed}/${s.total}`,'ca PASS'],[pct+'%','tỷ lệ PASS'],[s.failed,'ca FAIL'],[s.latency_avg_ms+' ms','độ trễ trung bình'],[s.llm_calls,'lượt gọi AI']]){const k=el('div','','kpi');k.style.display='block';k.style.padding='14px 18px';const nb=el('b',String(n));nb.style.cssText='display:block;font-size:22px';k.append(nb,el('span',l));kpi.append(k)}
+  box.append(kpi);
+  const g=el('table');g.innerHTML='<tr><th>Nhóm</th><th>PASS</th><th>Tổng</th><th>Tỷ lệ</th>'+(st.comparison?Object.keys(st.comparison.overall).map(n=>`<th>${n}</th>`).join(''):'')+'</tr>';
+  for(const [k,v] of Object.entries(s.by_group)){const r=el('tr');r.append(el('td',k),el('td',String(v.passed)),el('td',String(v.total)),el('td',Math.round(v.passed/v.total*100)+'%'));
+    if(st.comparison)for(const n of Object.keys(st.comparison.overall))r.append(el('td',(st.comparison.groups[k]||{})[n]||'-'));g.append(r)}
+  if(st.comparison){const r=el('tr');r.append(el('td','Tổng'),el('td',''),el('td',''),el('td',''));for(const n of Object.keys(st.comparison.overall))r.append(el('td',st.comparison.overall[n]));r.style.fontWeight='700';g.append(r)}
+  const gw=el('div','','table-wrap');gw.append(g);box.append(el('h3','Theo nhóm'),gw);
+  const t=el('table');t.innerHTML='<tr><th>ID</th><th>Nhóm</th><th>Câu hỏi</th><th>Expected</th><th>Actual</th><th>Kết quả</th></tr>';
+  const exp=e=>Object.entries(e).map(([k,v])=>`${k}=${Array.isArray(v)?v.join('/'):v}`).join('; ');
+  for(const r of st.results){const row=el('tr'),a=r.actual||{};
+    row.append(el('td',r.id),el('td',r.group),el('td',r.question+(r.history?`  (sau: ${r.history})`:'')),el('td',exp(r.expect)),
+      el('td',`${a.action||'-'} · ${(a.sources||[]).join(', ')||'không nguồn'}${a.answer?' · '+a.answer:''}`),el('td',r.verdict==='PASS'?'PASS':'FAIL',r.verdict==='PASS'?'ok':'err'));
+    if(r.verdict!=='PASS'){row.querySelectorAll('td')[5].title=r.checks.filter(c=>!c.pass).map(c=>`${c.check}: mong ${c.expected} / thực ${c.actual}`).join('\n')}
+    t.append(row)}
+  const tw=el('div','','table-wrap');tw.append(t);box.append(el('h3','Từng ca (FAIL rê chuột để xem chỗ sai)'),tw);
+  out.replaceChildren(box)}
 
 /* ---------- báo cáo & thống kê ---------- */
 const facetKeys=['film_id','episode','platform','topic','intent','sentiment','action','social_label'];

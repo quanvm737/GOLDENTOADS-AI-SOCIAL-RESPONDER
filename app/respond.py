@@ -105,7 +105,9 @@ def generate(q: Question, parts: list[tuple[str, list[Source]]], llm) -> dict:
     answer = " ".join(selected)
     if len(answer) > MAX_REPLY_LENGTH or len(SENTENCE_BREAK.split(answer)) > MAX_REPLY_SENTENCES:
         result["checks"].append("trích đoạn vượt giới hạn câu trả lời")
-    return {**result, "answer": answer, "selected": list(selected.values())}
+    selected_sources = list(selected.values())
+    return {**result, "answer": answer, "selected": selected_sources,
+            "used": list(dict.fromkeys(source.code for source in selected_sources))}
 
 
 def numbers(text: str) -> set[int]:

@@ -1,6 +1,6 @@
 import time
 
-from app.knowledge import KnowledgeBase
+from app.knowledge import KnowledgeBase, question_parts
 from app.llm import LLMError, get_llm
 from app.models import Answer, Question, Source
 from app.respond import check, draft, generate, numbers
@@ -83,17 +83,43 @@ class Engine:
             if intent.film_id and asks_about_film(q.content):
                 info = self.kb.film_info(intent.film_id)
                 sources = ([info] if info else []) + sources
+        if intent.kind in ("schedule", "duration"):
+            answer_parts = [(q.content, sources)]
+        else:
+            subquestions = question_parts(q.content)
+            if len(subquestions) == 1:
+                answer_parts = [(q.content, sources)]
+            else:
+                answer_parts = []
+                for subquestion in subquestions:
+                    part_sources = self.kb.search(
+                        subquestion, intent.film_id, q.created_at, topic=intent.topic
+                    )
+                    if intent.film_id and asks_about_film(subquestion):
+                        info = self.kb.film_info(intent.film_id)
+                        if info:
+                            part_sources = [info] + part_sources
+                    answer_parts.append((subquestion, part_sources))
+                sources = list({s.code: s for _, group in answer_parts for s in group}.values())
         log("Nguồn hợp lệ tại " + str(q.created_at),
             ", ".join(f"{s.code} ({s.score:.2f})" for s in sources) or "không có")
         if not sources:
             return out("escalate", "không có nguồn còn hiệu lực tại thời điểm hỏi", ESCALATE)
 
         try:
-            data = generate(q, sources, self.llm)
+            data = generate(q, answer_parts, self.llm)
         except (LLMError, ValueError) as e:
             return out("escalate", f"AI lỗi: {e}", ESCALATE, llm_calls=1)
         if not data["sufficient"]:
-            return out("escalate", "nguồn không đủ để trả lời", ESCALATE, llm_calls=1)
+            return out("escalate", "nguồn không đủ để trả lời", ESCALATE,
+                       llm_calls=data.get("llm_calls", 0))
+        if data.get("checks"):
+            return out("escalate", "trích đoạn không hợp lệ", ESCALATE,
+                       checks=data["checks"], llm_calls=data.get("llm_calls", 0))
+        if not data.get("answer") or not data.get("used"):
+            return out("escalate", "AI không trả về trích đoạn hợp lệ", ESCALATE,
+                       checks=["thiếu câu trả lời hoặc nguồn được chọn"],
+                       llm_calls=data.get("llm_calls", 0))
         problems = check(data["answer"], data["used"], sources, intent.episode)
         log("Kiểm tra", "; ".join(problems) or "đạt")
         if problems:

@@ -4,7 +4,7 @@ from app.knowledge import KnowledgeBase
 from app.llm import LLMError, get_llm
 from app.models import Answer, Question, Source
 from app.respond import check, draft, generate, numbers
-from app.understand import analyze, asks_about_film
+from app.understand import CLARIFICATIONS, analyze, asks_about_film
 
 ESCALATE = "LumaPlay đã ghi nhận và chuyển câu hỏi của bạn đến nhân viên hỗ trợ."
 CLARIFY = "Bạn đang hỏi về phim nào ạ? Cho LumaPlay xin tên phim nhé."
@@ -43,17 +43,29 @@ class Engine:
                 "offered": [s.code for s in sources]}
 
     def _decide(self, q: Question, log) -> Answer:
+        ai_calls = 0
         def out(action, reason, answer=None, **kw):
+            kw["llm_calls"] = kw.get("llm_calls", 0) + ai_calls
             log("Quyết định", f"{action}: {reason}")
             return Answer(message_id=q.message_id, action=action, reason=reason, answer=answer, **kw)
 
-        intent = analyze(q, self.kb)
+        intent = analyze(q, self.kb, self.llm)
+        ai_calls = intent.llm_calls
+        log("Phân loại", intent.trace)
         log("Hiểu câu hỏi", f"loại={intent.kind}, chủ đề={intent.topic}, phim={intent.film_id}, tập={intent.episode}")
         if intent.kind == "ignore":
             return out("ignore", intent.reason)
         if intent.kind == "sensitive":
             policy = self.kb.policy(intent.topic or "payment")
             return out("escalate", intent.reason, ESCALATE, sources=[policy.code] if policy else [])
+
+        if intent.clarify_slot:
+            prompt = CLARIFICATIONS[intent.clarify_slot]
+            history = q.conversation_history or ""
+            asked = sum(history.count(p) for p in CLARIFICATIONS.values())
+            if prompt in history or asked >= 2:
+                return out("escalate", "đã hỏi làm rõ nhưng vẫn thiếu thông tin", ESCALATE)
+            return out("ask_clarify", "cần làm rõ: " + intent.clarify_slot, prompt)
 
         sources: list[Source]
         if intent.kind in ("schedule", "duration"):

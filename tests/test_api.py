@@ -50,6 +50,26 @@ def test_pending_work_processed_on_start(tmp_path):
         assert c.get("/answers/M1").json()["answer"]["answer"] == "hi"
 
 
-def test_dashboard_served(tmp_path):
+def test_two_screens_served(tmp_path):
     with client(tmp_path) as c:
-        assert "LumaPlay" in c.get("/").text
+        assert "Hỗ trợ khán giả" in c.get("/").text
+        assert "Người xem đang quan tâm gì" in c.get("/admin").text
+
+
+def test_answers_can_be_filtered(tmp_path):
+    with client(tmp_path) as c:
+        c.post("/ask", json={"content": "boom"})
+        c.post("/ask", json={"content": "chào"})
+        assert [r["answer"]["action"] for r in c.get("/answers?action=escalate").json()] == ["escalate"]
+        assert len(c.get("/answers?reason=lỗi hệ thống").json()) == 1
+        assert c.get("/stats").json()["by_reason"]["escalate"] == {"lỗi hệ thống": 1}
+
+
+def test_insights_endpoint(tmp_path):
+    with client(tmp_path) as c:
+        for _ in range(3):
+            c.post("/ask", json={"content": "gia hạn tự động thế nào", "film_id": "F1"})
+        d = c.get("/insights").json()
+        assert d["total"] == 3 and d["films"][0]["film_id"] == "F1"
+        assert d["words"][0]["count"] == 3
+        assert len(c.get("/answers?contains=gia hạn").json()) == 3 and c.get("/answers?contains=xyz").json() == []

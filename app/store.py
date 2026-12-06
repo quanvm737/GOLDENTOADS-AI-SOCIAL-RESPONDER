@@ -7,6 +7,11 @@ from pathlib import Path
 from app.models import Answer, Question
 
 
+def reason_key(reason: str) -> str:
+    """Gộp các lý do chỉ khác phần chi tiết sau dấu hai chấm, vd "AI lỗi: Timeout" và "AI lỗi: RateLimit"."""
+    return (reason or "").split(":")[0].strip()
+
+
 class Store:
     def __init__(self, path):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -58,14 +63,29 @@ class Store:
         rows = self._read("SELECT question, answer FROM answers WHERE message_id=?", (message_id,))
         return self._row(rows[0]) if rows else None
 
-    def recent(self, limit: int = 50) -> list[dict]:
-        return [self._row(r) for r in
-                self._read("SELECT question, answer FROM answers ORDER BY rowid DESC LIMIT ?", (limit,))]
+    def recent(self, limit: int = 50, action: str | None = None, reason: str | None = None,
+               contains: str | None = None) -> list[dict]:
+        sql = "SELECT question, answer FROM answers"
+        args: tuple = ()
+        if action:
+            sql, args = sql + " WHERE json_extract(answer, '$.action') = ?", (action,)
+        rows = [self._row(r) for r in self._read(sql + " ORDER BY rowid DESC", args)]
+        if reason:
+            rows = [r for r in rows if reason_key(r["answer"]["reason"]) == reason]
+        if contains:
+            rows = [r for r in rows if contains.lower() in r["question"]["content"].lower()]
+        return rows[:limit]
 
     def stats(self) -> dict:
         answers = [json.loads(r[0]) for r in self._read("SELECT answer FROM answers")]
+        by_reason: dict[str, dict[str, int]] = {}
+        for a in answers:
+            group = by_reason.setdefault(a["action"], {})
+            key = reason_key(a["reason"])
+            group[key] = group.get(key, 0) + 1
         replied = [a["confidence"] for a in answers if a["action"] == "auto_reply"]
         return {"total": len(answers),
                 "events": self._read("SELECT COUNT(*) FROM events")[0][0],
                 "by_action": dict(Counter(a["action"] for a in answers)),
+                "by_reason": by_reason,
                 "avg_confidence": round(sum(replied) / len(replied), 2) if replied else 0}

@@ -13,7 +13,7 @@ LumaPlay là nền tảng giả lập trong đề thi; mọi giá, lịch và ch
 4. [Dữ liệu](#4-dữ-liệu)
 5. [Engine xử lý một câu hỏi](#5-engine-xử-lý-một-câu-hỏi)
 6. [API](#6-api)
-7. [Dashboard và kịch bản demo](#7-dashboard-và-kịch-bản-demo)
+7. [Hai màn hình và kịch bản demo](#7-hai-màn-hình-và-kịch-bản-demo)
 8. [Độ tin cậy, an toàn, xử lý lỗi](#8-độ-tin-cậy-an-toàn-xử-lý-lỗi)
 9. [Kiểm thử](#9-kiểm-thử)
 10. [Cấu trúc mã nguồn](#10-cấu-trúc-mã-nguồn)
@@ -70,7 +70,7 @@ copy .env.example .env
 .venv\Scripts\python -m uvicorn app.api:app --port 8000
 ```
 
-Mở http://localhost:8000 (dashboard) hoặc http://localhost:8000/docs (tài liệu API).
+Mở http://localhost:8000 (màn khách hàng), http://localhost:8000/admin (màn quản trị) hoặc http://localhost:8000/docs (tài liệu API).
 
 Với `.env` mẫu, app chạy bằng dữ liệu tự soạn trong `data/mock/` và AI giả lập, không cần key. Để chạy với dữ liệu của ban tổ chức và AI thật:
 
@@ -155,12 +155,14 @@ Dùng các trường BTC đã phân tích sẵn (`topic`, `sentiment`, `priority
 | Phương thức | Đường dẫn | Việc |
 |---|---|---|
 | `POST` | `/ask` | Hỏi một câu |
-| `GET` | `/answers?limit=50` | Các câu trả lời mới nhất |
+| `GET` | `/answers?limit=50` | Các câu trả lời mới nhất; lọc thêm bằng `action`, `reason`, `contains` (từ khóa) |
 | `GET` | `/answers/{message_id}` | Một câu trả lời |
 | `GET` | `/stats` | Số lượng theo hành động, độ tin cậy trung bình, trạng thái WebSocket |
 | `GET` | `/films` | Danh sách phim |
 | `GET` | `/health` | Kiểm tra app còn chạy |
-| `GET` | `/` | Dashboard |
+| `GET` | `/` | Màn khách hàng |
+| `GET` | `/admin` | Màn quản trị |
+| `GET` | `/insights` | Từ khóa, phim, chủ đề, cảm xúc của các câu đã xử lý (bỏ spam) |
 
 ### Hỏi một câu
 
@@ -207,9 +209,13 @@ Kết quả (rút gọn; câu chữ do AI viết nên có thể khác đôi chú
 
 Với `LLM_MODE=real`, mỗi câu cần AI sẽ tốn lượt gọi DeepSeek.
 
-## 7. Dashboard và kịch bản demo
+## 7. Hai màn hình và kịch bản demo
 
-Cột trái để đóng vai khán giả: câu hỏi, phim của bài đăng, thời điểm hỏi, câu trước đó. Cột phải hiện câu trả lời, nguồn, độ tin cậy, lý do. Các nút mẫu được soạn cho **dữ liệu của ban tổ chức** (`DATA_DIR=data/real`).
+**Màn khách hàng (`/`):** khung chat như khán giả nhìn thấy: hỏi, nhận câu trả lời kèm mã nguồn, hỏi nối tiếp. Mục "Cài đặt demo" cho chọn phim và thời điểm hỏi.
+
+**Màn quản trị (`/admin`):** đám mây từ khóa người xem hay nhắc, phim được hỏi nhiều, phân bố chủ đề và cảm xúc; ô đếm theo hành động và lý do (bấm để lọc); danh sách câu trực tiếp kèm nguồn, độ tin cậy; bảng thử câu hỏi bên dưới.
+
+Trong bảng thử ở màn quản trị, cột trái để đóng vai khán giả: câu hỏi, phim của bài đăng, thời điểm hỏi, câu trước đó. Cột phải hiện câu trả lời, nguồn, độ tin cậy, lý do. Các nút mẫu được soạn cho **dữ liệu của ban tổ chức** (`DATA_DIR=data/real`).
 
 | Ca | Nút | Điều cần thấy |
 |---|---|---|
@@ -274,7 +280,7 @@ tests/            Test tự động
 - Bước kiểm tra bắt được số và mã nguồn sai, không bắt được mọi lỗi diễn đạt.
 - Câu trả lời chỉ lưu và hiển thị, chưa đăng ngược lên mạng xã hội, nên chưa có giới hạn tốc độ đăng.
 - Hàng đợi nằm trong bộ nhớ của một tiến trình; chưa đo tải. Muốn mở rộng cần hàng đợi ngoài và nhiều tiến trình.
-- API và dashboard chưa có đăng nhập, chỉ nên chạy trên máy nội bộ.
+- API và hai màn hình chưa có đăng nhập, chỉ nên chạy trên máy nội bộ.
 
 ## 12. Lỗi thường gặp
 

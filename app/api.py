@@ -11,10 +11,11 @@ from pydantic import BaseModel, Field
 
 from app.config import WS_URL, Settings
 from app.ingest import run_ingest
+from app.insights import summarize
 from app.models import Answer, Question
 
 log = logging.getLogger("api")
-PAGE = Path(__file__).parent / "static" / "index.html"
+STATIC = Path(__file__).parent / "static"
 
 
 class Ask(BaseModel):
@@ -77,8 +78,16 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
         return {"question": q, "answer": a}
 
     @app.get("/answers")
-    def answers(limit: int = 50):
-        return store.recent(max(1, min(limit, 500)))
+    def answers(limit: int = 50, action: str | None = None, reason: str | None = None,
+                contains: str | None = None):
+        return store.recent(max(1, min(limit, 500)), action, reason, contains)
+
+    @app.get("/insights")
+    def insights():
+        """Từ khóa, phim, chủ đề, cảm xúc của các câu đã xử lý (bỏ spam)."""
+        kb = getattr(engine, "kb", None)
+        titles = {k: v["title"] for k, v in kb.films.items()} if kb else {}
+        return summarize(store.recent(5000), titles)
 
     @app.get("/answers/{message_id}")
     def one(message_id: str):
@@ -103,8 +112,12 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
         return {"ok": True}
 
     @app.get("/", response_class=HTMLResponse)
-    def page():
-        return PAGE.read_text(encoding="utf-8")
+    def customer_screen():
+        return (STATIC / "customer.html").read_text(encoding="utf-8")
+
+    @app.get("/admin", response_class=HTMLResponse)
+    def admin_screen():
+        return (STATIC / "admin.html").read_text(encoding="utf-8")
 
     return app
 

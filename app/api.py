@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from app.config import WS_URL, Settings
 from app.ingest import run_ingest
+from app.analyst import Analyst
 from app.insights import summarize
 from app.validate import validate
 from eval.baseline import BaselineEngine
@@ -51,6 +52,10 @@ class StaffReply(BaseModel):
     text: str = Field(default="", max_length=1000)
     status: Literal["replied", "rejected"] = "replied"
     ai_draft: str | None = Field(default=None, max_length=2000)
+
+
+class AnalystAsk(BaseModel):
+    question: str = Field(min_length=1, max_length=500)
 
 
 class EvalRun(BaseModel):
@@ -294,6 +299,14 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
     def evaluation_status():
         return job
 
+    @app.post("/analyst/ask")
+    def analyst_ask(body: AnalystAsk):
+        """Admin hỏi AI về dữ liệu đã có. AI chọn công cụ tra cứu, code chạy, AI viết lại, code kiểm tra số."""
+        llm, kb = getattr(engine, "llm", None), getattr(engine, "kb", None)
+        if llm is None or kb is None:
+            raise HTTPException(503, "Engine chưa có AI hoặc dữ liệu tra cứu")
+        return Analyst(store, kb, llm).ask(body.question)
+
     @app.get("/validation")
     def validation():
         """Kiểm tra dữ liệu tra cứu: thiếu, trùng, sai định dạng, sai liên kết, hiệu lực chồng nhau."""
@@ -393,6 +406,12 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
             content, media = stream.getvalue(), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
         return Response(content, media_type=media, headers={'Content-Disposition': f'attachment; filename="lumaplay-report.{format}"'})
 
+    @app.get('/policies')
+    def company_policies():
+        from app.policy_audit import policies
+        return {"policies": policies(getattr(engine, 'kb', None)), "read_only": True,
+                "note": "Bộ quy tắc đang nạp. Bản trả lời mới lưu riêng nội dung và phiên bản đã cung cấp cho AI."}
+
     @app.get('/analytics/evidence/{message_id}')
     def evidence(message_id: str):
         import csv
@@ -401,6 +420,15 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
         row = store.get(message_id)
         if not row:
             raise HTTPException(404, 'Chưa có câu trả lời')
+        audit = next((step['audit'] for step in row['answer'].get('steps', [])
+                      if isinstance(step.get('audit'), dict) and step['audit'].get('schema_version') == 1), None)
+        if audit is not None:
+            return {**row, 'audit': audit, 'snapshot': True,
+                    'evidence': [{'code': item['code'], 'found': True, 'records': [
+                        {'table': item['table'], 'record': item, 'time_eligible': None,
+                         'time_note': 'Bản chụp nguồn đã trích tại thời điểm xử lý.'}]
+                    } for item in audit.get('sources', []) if item.get('used')],
+                    'warning': 'Đây là bản chụp nguồn và quy tắc lúc xử lý; không phải tra lại kho hiện tại.'}
         codes = row['answer'].get('sources', [])
         found = {code: [] for code in codes}
         kb = getattr(engine, 'kb', None)
@@ -434,7 +462,7 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
             if code in found:
                 record(code, 'admin_knowledge', {**json.loads(payload), 'active': enabled})
         return {**row, 'evidence': [{'code': code, 'found': bool(items), 'records': items} for code,items in found.items()],
-                'snapshot': False, 'warning': 'Tra bản ghi trong kho hiện tại, không phải bản chụp tại lúc AI trả lời. Không tìm thấy nguồn không đồng nghĩa nguồn chưa từng tồn tại.'}
+                'snapshot': False, 'audit': None, 'warning': 'Tra bản ghi trong kho hiện tại, không phải bản chụp tại lúc AI trả lời. Không tìm thấy nguồn không đồng nghĩa nguồn chưa từng tồn tại.'}
 
     @app.get("/answers/{message_id}")
     def one(message_id: str):

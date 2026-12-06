@@ -181,6 +181,9 @@ def analyze(q: Question, kb: KnowledgeBase, llm=None) -> Intent:
     needs_ai = base.kind == "sensitive" or _followup(q) or fallback.clarify_slot or (
         base.kind == "search" and base.topic in {None, "general_question", "technical_issue", "technical_support"}
         and not (base.film_id and asks_about_film(q.content)))
+    # A supplied technical error code is already a concrete lookup, not an ambiguous intent.
+    if base.kind == "search" and base.topic in {"technical_issue", "technical_support"} and re.search(r"\b[a-z]+\d+\b", text):
+        needs_ai = False
     if not needs_ai or llm is None or isinstance(llm, MockLLM):
         return _finish(fallback, q, kb)
 

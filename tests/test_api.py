@@ -158,3 +158,18 @@ def test_evaluation_page_lists_runs_and_reports(tmp_path):
             _time.sleep(0.1)
         assert st["state"] == "done" and st["summary"]["total"] > 0 and st["results"][0]["checks"]
         assert c.get("/stats").json()["total"] == 0                       # chạy đánh giá không lưu vào dashboard
+
+
+def test_analyst_endpoint_answers_from_the_stored_data(tmp_path):
+    import json as _json
+    from tests.test_analyst import KB, Scripted, put
+    store = Store(tmp_path / "an.db")
+    put(store, 1, "Phim Một tập 1 khi nào", "F1", "auto_reply")
+    engine = FakeEngine()
+    engine.kb, engine.llm = KB(), Scripted(_json.dumps({"calls": [{"tool": "count", "args": {}}]}), "Có 1 câu hỏi.")
+    with TestClient(create_app(engine, store, ingest=False)) as c:
+        out = c.post("/analyst/ask", json={"question": "Có bao nhiêu câu?"}).json()
+        assert out["verified"] and out["calls"][0]["result"]["total_questions"] == 1
+        assert c.post("/analyst/ask", json={"question": ""}).status_code == 422
+    with client(tmp_path) as c:                                       # engine không có AI
+        assert c.post("/analyst/ask", json={"question": "x"}).status_code == 503

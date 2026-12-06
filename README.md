@@ -347,3 +347,13 @@ Lưu ý trung thực: bộ test do cùng nhóm soạn và bot được chỉnh t
 **CI/CD:** `.github/workflows/ci.yml` chạy `pytest` và bộ ca mô phỏng (`eval/testset.mock.json`, không cần khóa AI) mỗi lần push, đạt dưới 90% thì CI đỏ.
 
 **Trang "Đánh giá" trên dashboard** (`/admin#danh-gia`): chọn tập test và nhóm, bấm "Chạy đánh giá" để chạy trên hệ thống đang chạy (không lưu vào dashboard), xem bảng PASS/FAIL theo nhóm, so với baseline, và từng ca với Expected / Actual. API: `GET /evaluation/testsets`, `POST /evaluation/run`, `GET /evaluation/status`.
+
+## 14. Hỏi AI về dữ liệu (trang `/admin#hoi-ai`)
+
+Admin hỏi bằng lời, ví dụ "Phim nào được hỏi nhiều nhất?", "Chủ đề nào bot chuyển nhân viên nhiều nhất?". Cách làm để AI không bịa số:
+1. AI chỉ **chọn công cụ tra cứu** (`count`, `top`, `keywords`, `sample`, `film_info`, `catalog`) và bộ lọc, tối đa 4 lần gọi. AI không đọc dữ liệu thô.
+2. **Code chạy công cụ** trên cơ sở dữ liệu (chỉ đọc), ra bảng kết quả. Câu mẫu đã che email và số điện thoại. Câu hỏi test gõ ở dashboard (mã `ASK-`) không tính.
+3. AI viết câu trả lời từ bảng kết quả; **code kiểm tra mọi con số** trong câu trả lời phải có trong kết quả, nếu không thì hiện cảnh báo.
+4. Câu hỏi ngoài dữ liệu (thời tiết, kiến thức chung) bị từ chối. Bảng "Dữ liệu đã tra" luôn hiện để đối chiếu.
+
+API: `POST /analyst/ask` với `{"question": "..."}`. Cần `LLM_MODE=real`.

@@ -1,6 +1,7 @@
 import time
 
 from app.knowledge import KnowledgeBase, question_parts
+from app.policy_audit import PolicyLLM, begin, capture_sources, check_policy_length, finish
 from app.llm import LLMError, get_llm
 from app.models import Answer, Question, Source
 from app.respond import check, draft, generate, numbers
@@ -19,7 +20,9 @@ class Engine:
     def answer(self, q: Question) -> Answer:
         start = time.perf_counter()
         steps: list[dict] = []
-        result = self._decide(q, lambda name, detail: steps.append({"step": name, "detail": str(detail)}))
+        audit = begin(self.kb, q)
+        result = self._decide(q, lambda name, detail: steps.append({"step": name, "detail": str(detail)}), audit)
+        steps.append({"step": "Dấu vết kiểm chứng", "detail": "Bản chụp quy tắc và nguồn tại lúc xử lý", "audit": finish(audit, result)})
         result.steps = steps
         result.latency_ms = int((time.perf_counter() - start) * 1000)
         return result
@@ -42,7 +45,7 @@ class Engine:
         return {"draft": text, "enough": data["enough"], "sources": used, "warnings": warnings,
                 "offered": [s.code for s in sources]}
 
-    def _decide(self, q: Question, log) -> Answer:
+    def _decide(self, q: Question, log, audit) -> Answer:
         ai_calls = 0
         def out(action, reason, answer=None, **kw):
             kw["llm_calls"] = kw.get("llm_calls", 0) + ai_calls
@@ -106,14 +109,17 @@ class Engine:
         if not sources:
             return out("escalate", "không có nguồn còn hiệu lực tại thời điểm hỏi", ESCALATE)
 
+        audit["sources"] = capture_sources(sources)
         try:
-            data = generate(q, answer_parts, self.llm)
+            data = generate(q, answer_parts, PolicyLLM(self.llm, audit))
         except (LLMError, ValueError) as e:
             return out("escalate", f"AI lỗi: {e}", ESCALATE, llm_calls=1)
         if not data["sufficient"]:
             return out("escalate", "nguồn không đủ để trả lời", ESCALATE,
                        llm_calls=data.get("llm_calls", 0))
         if data.get("checks"):
+            audit["generation_checked"] = True
+            audit["generation_problems"] = data["checks"]
             return out("escalate", "trích đoạn không hợp lệ", ESCALATE,
                        checks=data["checks"], llm_calls=data.get("llm_calls", 0))
         if not data.get("answer") or not data.get("used"):
@@ -121,6 +127,9 @@ class Engine:
                        checks=["thiếu câu trả lời hoặc nguồn được chọn"],
                        llm_calls=data.get("llm_calls", 0))
         problems = check(data["answer"], data["used"], sources, intent.episode)
+        problems.extend(check_policy_length(audit, data["answer"]))
+        audit["generation_checked"] = True
+        audit["generation_problems"] = problems
         log("Kiểm tra", "; ".join(problems) or "đạt")
         if problems:
             return out("escalate", "câu trả lời không qua kiểm tra", ESCALATE, checks=problems, llm_calls=1)

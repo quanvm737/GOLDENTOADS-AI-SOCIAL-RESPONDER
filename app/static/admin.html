@@ -95,6 +95,9 @@ footer{padding:0 40px 30px;color:var(--dim);font-size:12px;display:flex;justify-
 .content>div>.hero h1:focus{outline:none}
 @media(max-width:1100px){#feed-card .card-head{flex-wrap:wrap}#feed-card .toolbar{flex-wrap:wrap;width:100%}#feed-card .toolbar input[type=search]{flex:1;min-width:150px}}
 #word-cloud{max-height:none;overflow:visible;align-content:flex-start;padding-block:22px}
+
+.policy-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:22px}.policy-item,.audit-block{padding:20px;border:1px solid var(--line);border-radius:12px;background:var(--panel);margin:12px 0;overflow-wrap:anywhere}.policy-item h3,.audit-block h3{margin:0 0 10px;font-size:16px}.policy-item p{margin:8px 0}.audit-label{font-size:11px;letter-spacing:.05em;color:var(--dim);margin-bottom:10px}.audit-answer{font-size:16px;line-height:1.8;margin:12px 0}.audit-note{font-size:12px;color:var(--mute);line-height:1.7}.audit-rule{padding:16px 0;border-bottom:1px solid var(--line)}.audit-rule:last-child{border:0}.audit-rule strong{display:block}.audit-rule p{margin:8px 0}.audit-status{font-size:12px;font-weight:600;color:var(--amber)}.audit-status.passed{color:var(--green)}.audit-status.failed{color:var(--rose)}.audit-block details{margin-top:14px}.audit-block summary{cursor:pointer;color:var(--mute);font-size:12px}.audit-source-text{white-space:pre-wrap;line-height:1.8}.audit-context{white-space:pre-wrap}.policy-version{font-family:Consolas,monospace;font-size:11px;color:var(--mute)}#evidence-dialog{width:min(980px,95vw)}@media(max-width:760px){.policy-list{grid-template-columns:1fr}.audit-block{padding:15px}}
+.audit-rule summary{display:flex;justify-content:space-between;align-items:center;gap:12px;list-style:revert;font-size:14px;color:var(--text)}.audit-rule summary:after{content:"＋";color:var(--dim)}.audit-rule[open] summary:after{content:"−"}.audit-rule summary .audit-status{margin-left:auto;white-space:nowrap}@media(max-width:600px){.audit-rule summary{flex-wrap:wrap}.audit-rule summary .audit-status{margin-left:0}}
 </style></head><body>
 <header class="top">
  <a class="brand" href="#tong-quan"><div class="logo" aria-hidden="true"><i></i></div><strong>LumaPlay</strong><span>Trung tâm phản hồi</span></a>
@@ -112,8 +115,10 @@ footer{padding:0 40px 30px;color:var(--dim);font-size:12px;display:flex;justify-
  <nav>
   <a href="#ho-tro" data-nav="ho-tro"><svg viewBox="0 0 24 24"><path d="M3 12h5l2 3h4l2-3h5M5 5h14l2 7v7H3v-7Z"/></svg>Hộp hỗ trợ<span class="count" id="nav-pending"></span></a>
   <a href="#kien-thuc" data-nav="kien-thuc"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2ZM4 19V5"/></svg>Kiến thức</a>
+  <a href="#quy-tac" data-nav="quy-tac"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg>Quy tắc công ty</a>
   <a href="#du-lieu" data-nav="du-lieu"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Kiểm tra dữ liệu</a>
   <a href="#danh-gia" data-nav="danh-gia"><svg viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Đánh giá</a>
+  <a href="#hoi-ai" data-nav="hoi-ai"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Hỏi AI</a>
  </nav>
 </aside>
 <main class="content">
@@ -127,6 +132,10 @@ footer{padding:0 40px 30px;color:var(--dim);font-size:12px;display:flex;justify-
   <div><small>Tự trả lời</small><b id="ov-auto">–</b></div>
   <div><small>Độ tin cậy trung bình</small><b id="ov-conf">–</b><em>chỉ câu tự trả lời</em></div>
  </div>
+ <section class="card" id="ov-ask" aria-label="Hỏi AI về dữ liệu">
+  <form id="ov-ask-form" class="toolbar" style="margin:0"><input id="ov-ask-q" type="text" maxlength="500" autocomplete="off" aria-label="Hỏi AI về dữ liệu" placeholder="Hỏi AI về dữ liệu, ví dụ: Phim nào được hỏi nhiều nhất?" style="flex:1;min-width:260px"><button class="btn" id="ov-ask-send" type="submit" style="margin-top:0">Hỏi AI</button><a class="btn line" href="#hoi-ai" style="margin-top:0">Mở trang Hỏi AI</a></form>
+  <div id="ov-ask-log" aria-live="polite"></div>
+ </section>
  <div class="alert" id="attention" hidden role="status"></div>
  <div class="grid-a">
   <section class="card" id="donut-card"><h2>Bot đã xử lý ra sao</h2><p class="sub">Tỷ lệ theo hành động. Bấm một mục để xem các câu đó.</p>
@@ -223,6 +232,7 @@ footer{padding:0 40px 30px;color:var(--dim);font-size:12px;display:flex;justify-
 </div>
 
 <!-- ============ KIỂM TRA DỮ LIỆU ============ -->
+<div id="v-quy-tac" hidden><div class="hero"><div><h1>Quy tắc công ty</h1><p>Bộ quy tắc LumaPlay từ Brand_Policy. Xem nội dung và phiên bản đang được hệ thống nạp.</p></div></div><section class="card"><label for="policy-search">Tìm quy tắc</label><input id="policy-search" type="search" placeholder="Tên, mã hoặc nội dung quy tắc…"><p class="mute">Chỉ đọc. Việc gửi quy tắc cho AI không đồng nghĩa đã kiểm tra AI tuân thủ đầy đủ.</p><div id="policy-list" class="policy-list"></div></section></div>
 <div id="v-du-lieu" hidden>
  <div class="hero"><div><h1>Kiểm tra dữ liệu</h1><p>Tìm dòng thiếu, trùng, sai định dạng, sai liên kết phim/tập và hiệu lực chồng nhau.</p></div></div>
  <section class="card" id="validation"><button class="btn" id="val-run" style="margin-top:0">Chạy kiểm tra</button><span id="val-msg" class="mute" style="margin-left:12px"></span><div id="val-out" class="table-wrap" style="margin-top:16px"></div></section>
@@ -235,6 +245,16 @@ footer{padding:0 40px 30px;color:var(--dim);font-size:12px;display:flex;justify-
   <div class="toolbar"><label>Tập test <select id="ev-set"></select></label><label>Nhóm <select id="ev-group"><option value="">Tất cả</option></select></label>
    <label class="chk"><input type="checkbox" id="ev-compare" checked> So với baseline</label><button class="btn" id="ev-run" style="margin-top:0">Chạy đánh giá</button><span id="ev-msg" class="mute" role="status"></span></div>
   <div id="ev-out"></div>
+ </section>
+</div>
+
+<!-- ============ HỎI AI ============ -->
+<div id="v-hoi-ai" hidden>
+ <div class="hero"><div><h1>Hỏi AI về dữ liệu</h1><p>Hỏi bằng lời về các câu hỏi của khán giả và danh mục phim. AI chỉ chọn cách tra cứu, số liệu do hệ thống tính và kiểm tra lại.</p></div></div>
+ <section class="card">
+  <div class="chips" id="ai-chips"></div>
+  <form id="ai-form" class="toolbar" style="margin-top:14px"><textarea id="ai-q" rows="2" maxlength="500" placeholder="Ví dụ: Phim nào được hỏi nhiều nhất tuần cuối tháng 10?" style="flex:1;min-width:280px"></textarea><button class="btn" id="ai-send" type="submit" style="margin-top:0">Hỏi</button></form>
+  <div id="ai-log" style="margin-top:18px"></div>
  </section>
 </div>
 
@@ -263,7 +283,7 @@ function trust(a){
 function filmName(id){return id?(titles[id]||id):'không rõ phim'}
 
 /* ---------- điều hướng ---------- */
-const VIEWS={'tong-quan':'v-tong-quan','cau-hoi-truc-tiep':'v-cau-hoi-truc-tiep','bao-cao':'v-bao-cao','ho-tro':'v-ho-tro','kien-thuc':'v-kien-thuc','du-lieu':'v-du-lieu','danh-gia':'v-danh-gia'};
+const VIEWS={'quy-tac':'v-quy-tac','tong-quan':'v-tong-quan','cau-hoi-truc-tiep':'v-cau-hoi-truc-tiep','bao-cao':'v-bao-cao','ho-tro':'v-ho-tro','kien-thuc':'v-kien-thuc','du-lieu':'v-du-lieu','danh-gia':'v-danh-gia','hoi-ai':'v-hoi-ai'};
 
 let validated=false;
 function route(h){
@@ -278,7 +298,9 @@ function route(h){
   if(view==='bao-cao')refresh();
   if(view==='ho-tro') loadInbox();
   if(view==='kien-thuc') loadAdmin();
+  if(view==='quy-tac') loadPolicies();
   if(view==='danh-gia')loadEval();
+  if(view==='hoi-ai')initAi();
   if(view==='du-lieu'&&!validated){validated=true;$('val-run').click()}
 }
 window.addEventListener('hashchange',()=>route(location.hash.slice(1)));
@@ -565,6 +587,36 @@ $('val-run').onclick=async()=>{
   $('val-out').replaceChildren(l.length?t:'');
 };
 
+/* ---------- hỏi AI ---------- */
+const AI_SAMPLES=['Phim nào được hỏi nhiều nhất?','Chủ đề nào bot chuyển nhân viên nhiều nhất?','Tỷ lệ bot tự trả lời là bao nhiêu?','Khán giả hay nhắc từ khóa nào?','Có bao nhiêu phim thuộc thể loại Hoạt hình?','Cho xem vài câu hỏi về hoàn tiền'];
+let aiReady=false;
+function initAi(){if(aiReady)return;aiReady=true;
+  $('ai-chips').replaceChildren(...AI_SAMPLES.map(t=>{const b=el('button',t,'chip');b.type='button';b.onclick=()=>{$('ai-q').value=t;$('ai-form').requestSubmit()};return b}));
+  $('ai-q').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('ai-form').requestSubmit()}})}
+function aiTable(res){
+  if(res.error)return el('p','Lỗi tra cứu: '+res.error,'mute');
+  const rows=res.rows||(res.by_action?Object.entries(res.by_action).map(([k,v])=>({value:(NAMES[k]||k),count:v.count,percent:v.percent})):null);
+  if(res.film){const t=el('table');for(const [k,v] of Object.entries(res.film)){const r=el('tr');r.append(el('th',k),el('td',String(v??'')));t.append(r)}return t}
+  if(!rows)return el('p','Không có dữ liệu.','mute');
+  if(!rows.length)return el('p','Không có dữ liệu phù hợp.','mute');
+  const t=el('table'),cols=Object.keys(rows[0]);t.innerHTML='<tr>'+cols.map(c=>`<th>${c}</th>`).join('')+'</tr>';
+  for(const x of rows){const r=el('tr');for(const c of cols)r.append(el('td',String(x[c]??'')));t.append(r)}return t}
+async function askAi(q,log,button){
+  const card=el('article','','item');card.append(el('div',q,'q'),el('p','Đang tra cứu dữ liệu…','mute'));log.prepend(card);
+  button.disabled=true;
+  try{
+    const r=await fetch('/analyst/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});
+    if(!r.ok)throw new Error((await r.json().catch(()=>({}))).detail||('Lỗi '+r.status));
+    const d=await r.json();card.replaceChildren(el('div',q,'q'));
+    const a=el('p',d.answer);a.style.cssText='white-space:pre-wrap;margin:6px 0';card.append(a);
+    if(d.calls.length)card.append(el('p',d.verified?'✓ Mọi con số khớp với dữ liệu tra cứu':'⚠ '+(d.warning||'Chưa kiểm chứng được'),d.verified?'ok':'err'));
+    if(d.calls.length){const det=el('details'),sum=el('summary','Dữ liệu đã tra ('+d.calls.length+' lần)');det.append(sum);
+      for(const c of d.calls){det.append(el('h4',`${c.tool} ${JSON.stringify(c.args)}`));const w=el('div','','table-wrap');w.append(aiTable(c.result));det.append(w)}card.append(det)}
+  }catch(err){card.replaceChildren(el('div',q,'q'),el('p','Không hỏi được: '+err.message,'err'))}
+  button.disabled=false}
+$('ai-form').onsubmit=e=>{e.preventDefault();const q=$('ai-q').value.trim();if(!q)return;$('ai-q').value='';askAi(q,$('ai-log'),$('ai-send'))};
+$('ov-ask-form').onsubmit=e=>{e.preventDefault();const q=$('ov-ask-q').value.trim();if(!q)return;$('ov-ask-q').value='';askAi(q,$('ov-ask-log'),$('ov-ask-send'))};
+
 /* ---------- đánh giá ---------- */
 let evSets=[],evTimer=null;
 async function loadEval(){
@@ -662,18 +714,40 @@ $('export-csv').onclick=()=>download('csv');$('export-xlsx').onclick=()=>downloa
 
 /* ---------- căn cứ của một câu trả lời ---------- */
 $('detail-close').onclick=()=>$('evidence-dialog').close();let detailVersion=0;
+const POLICY_CHECK_LABELS={passed:'Đạt kiểm tra',failed:'Có vi phạm',partial:'Đã kiểm tra một phần',not_checked:'Chưa kiểm tra tự động',not_applied:'Không áp dụng'};
+let companyPolicies=[];
+function drawPolicies(){const q=$('policy-search').value.trim().toLocaleLowerCase('vi');const list=companyPolicies.filter(p=>[p.code,p.title,p.text].join(' ').toLocaleLowerCase('vi').includes(q));$('policy-list').replaceChildren();for(const p of list){const card=el('article',null,'policy-item');card.append(el('div',p.code+' · '+p.group,'audit-label'),el('h3',p.title),el('p',p.text),el('p','Phiên bản: '+p.version,'policy-version'),el('p',p.time_note,'audit-note'));$('policy-list').append(card)}if(!list.length)$('policy-list').append(el('p','Không tìm thấy quy tắc phù hợp.','mute'))}
+async function loadPolicies(){try{const r=await fetch('/policies');if(!r.ok)throw Error();const d=await r.json();companyPolicies=d.policies;drawPolicies()}catch(e){$('policy-list').replaceChildren(el('p','Chưa tải được quy tắc. Kiểm tra server đã nạp phiên bản mới.','err'))}}
+$('policy-search').oninput=drawPolicies;
+function auditBlock(title){const section=el('section',null,'audit-block');section.append(el('h3',title));return section}
+function technicalFold(title,data){const fold=el('details');fold.append(el('summary',title),el('pre',typeof data==='string'?data:JSON.stringify(data,null,2)));return fold}
 async function detail(row){
-  const version=++detailVersion,box=$('evidence-content');box.replaceChildren(el('p',row.question.content));
-  if(!$('evidence-dialog').open)$('evidence-dialog').showModal();
-  box.append(el('p','Nhãn: '+(row.label_origin||'—')+' · tập: '+(row.episode||'Chưa xác định')+(row.episode_origin?' ('+row.episode_origin+')':''),'mute'));
-  if(!row.answer){box.append(el('p','Câu hỏi đang chờ xử lý; chưa có câu trả lời hoặc nguồn.'));return}
-  box.append(answerCard(row.question,row.answer,true));box.append(el('h3','Ngữ cảnh hội thoại'),el('pre',row.question.conversation_history||'Không có lịch sử được cung cấp.'));
-  if(row.action==='escalate'){const b=el('button','Bổ sung kiến thức cho câu này','btn');b.onclick=()=>{$('evidence-dialog').close();fillAdmin(row.question)};box.append(b)}
-  try{const r=await fetch('/analytics/evidence/'+encodeURIComponent(row.message_id));if(!r.ok)throw Error('Không tra được nguồn');const d=await r.json();if(version!==detailVersion)return;
-    box.append(el('p',d.warning,'warn'));if(!d.evidence.length)box.append(el('p','Không có mã nguồn được trích.'));
-    for(const source of d.evidence){const part=el('div',null,'source-record');part.append(el('h3',source.code));if(!source.found)part.append(el('p','Không tìm thấy trong kho hiện tại.','warn'));
-      for(const item of source.records){part.append(el('p','Bảng: '+item.table+' · Thời gian: '+(item.time_eligible===null?'Chưa đủ thông tin':item.time_eligible?'Trong khoảng hiệu lực':'Ngoài khoảng hiệu lực')),el('p',item.time_note,'mute'),el('pre',JSON.stringify(item.record,null,2)))}box.append(part)}
-  }catch(e){if(version===detailVersion)box.append(el('p',e.message,'err'))}
+ const version=++detailVersion,box=$('evidence-content');box.replaceChildren();$('detail-title').textContent='Căn cứ & quy tắc phản hồi';if(!$('evidence-dialog').open)$('evidence-dialog').showModal();
+ const intro=auditBlock('1. Câu hỏi và quyết định');intro.append(el('div',row.question.content,'quote'),el('p',fmtTime(row.question.created_at)+' · '+filmName(row.question.film_id),'audit-note'));box.append(intro);
+ if(!row.answer){intro.append(el('p','Đang chờ xử lý.'));return}
+ const answer=row.answer;intro.append(el('span',NAMES[answer.action]||answer.action,'pill '+answer.action),el('p',answer.answer||'Không gửi phản hồi.','audit-answer'),el('p','Lý do ghi nhận: '+answer.reason,'audit-note'));
+ const loading=el('p','Đang tải căn cứ…','mute');box.append(loading);
+ try{const r=await fetch('/analytics/evidence/'+encodeURIComponent(row.message_id));if(!r.ok)throw Error('Không tải được căn cứ.');const d=await r.json();if(version!==detailVersion)return;loading.remove();
+ const sources=auditBlock('2. Nguồn thông tin đã trích');sources.append(el('p',d.snapshot?'Nội dung nguồn được lưu tại lúc xử lý câu hỏi.':'Câu trả lời cũ: nội dung dưới đây tra từ kho hiện tại, có thể đã thay đổi.','audit-note'));
+ if(!d.evidence.length)sources.append(el('p','Không có nguồn kiến thức được trích.','mute'));
+ for(const source of d.evidence){const part=el('div',null,'source-record');part.append(el('strong',source.code));if(!source.found)part.append(el('p','Không tìm thấy bản ghi trong kho hiện tại.','warn'));
+ for(const item of source.records){const rec=item.record;const tableNames={Knowledge:'Kho kiến thức',knowledge:'Kho kiến thức',QA:'Hỏi đáp',qa:'Hỏi đáp',Schedule_History:'Lịch sử lịch phát',schedule_history:'Lịch sử lịch phát',Films:'Thông tin phim',films:'Thông tin phim'};const title=rec.title||tableNames[item.table]||item.table;part.append(el('p',title,'audit-label'));
+ let content=rec.content||rec.text||rec.answer||rec.rule;
+ if(!content){const fields=[['Phim',rec.film_id],['Tập',rec.episode_no||rec.episode_number],['Lịch phát',rec.air_at],['Công bố',rec.announced_at],['Ghi chú',rec.note]];content=fields.filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join(' · ')||'Xem bản ghi chi tiết bên dưới.'}
+ part.append(el('div',content,'audit-source-text'));
+ if(rec.valid_from||rec.valid_to)part.append(el('p','Hiệu lực: '+(rec.valid_from||'Không khai báo bắt đầu')+' → '+(rec.valid_to||'Không khai báo kết thúc'),'audit-note'));
+ if(!d.snapshot)part.append(el('p',item.time_eligible===true?'Trong cửa sổ thời gian tại lúc hỏi; chưa xác nhận đầy đủ nội dung và bản ưu tiên.':item.time_eligible===false?'Ngoài cửa sổ thời gian tại lúc hỏi.':'Chưa đủ thông tin để kiểm tra hiệu lực.','audit-note'));
+ part.append(technicalFold('Xem bản ghi kỹ thuật',rec));}sources.append(part)}box.append(sources);
+ const rules=auditBlock('3. Quy tắc công ty');
+ if(!d.audit){rules.append(el('p','Chưa ghi nhận quy tắc áp dụng cho câu trả lời này.','warn'),el('p','Đây là câu trả lời cũ. Hệ thống không suy đoán lại AI đã được cung cấp quy tắc nào.','audit-note'))}
+ else{rules.append(el('p',d.audit.model_rules_supplied?'Các quy tắc dưới đây được lưu theo phiên bản lúc xử lý. “Đã gửi cho AI” chỉ xác nhận chúng có trong chỉ dẫn, không chứng minh AI tuân thủ đầy đủ.':'Phản hồi này không qua bước AI soạn câu trả lời có cung cấp bộ quy tắc. Mã được dùng để quyết định chuyển hỗ trợ được ghi riêng nếu có.','audit-note'));
+ for(const policy of d.audit.policies||[]){if(!policy.provided_to_model&&!policy.decision_reference)continue;const part=el('details',null,'audit-rule'),summary=el('summary');summary.append(el('strong',policy.code+' — '+policy.title),el('span',POLICY_CHECK_LABELS[policy.check_status]||'Chưa kiểm tra','audit-status '+policy.check_status));part.append(summary,el('p',policy.text),el('p',policy.provided_to_model?'Đã gửi cho AI khi soạn phản hồi':'Mã tham chiếu cho quyết định của hệ thống','audit-note'),el('div',POLICY_CHECK_LABELS[policy.check_status]||'Chưa kiểm tra','audit-status '+policy.check_status),el('p',policy.check_note,'audit-note'),el('div','Phiên bản '+policy.version,'policy-version'));rules.append(part)}
+ if(!(d.audit.policies||[]).some(p=>p.provided_to_model||p.decision_reference))rules.append(el('p','Không có quy tắc được ghi nhận là đã gửi hoặc trích cho quyết định này.','mute'))}
+ const go=el('button','Xem bộ quy tắc công ty →','btn line');go.onclick=()=>{$('evidence-dialog').close();location.hash='quy-tac'};rules.append(go);box.append(rules);
+ const checks=auditBlock('4. Kết quả kiểm tra');if(d.audit?.checks?.length){for(const check of d.audit.checks){checks.append(el('strong',check.title),el('p',check.detail,'audit-note'))}}else checks.append(el('p','Chưa có dấu vết kiểm tra chi tiết cho bản trả lời này.','audit-note'));
+ checks.append(el('p','Điểm khớp nguồn: '+Math.round((answer.confidence||0)*100)+'% — không phải xác suất câu trả lời đúng.','audit-note'),technicalFold('Ngữ cảnh hội thoại',row.question.conversation_history||'Không có lịch sử được cung cấp.'),technicalFold('Nhật ký kỹ thuật & dữ liệu kiểm chứng',{steps:answer.steps,checks:answer.checks,latency_ms:answer.latency_ms,llm_calls:answer.llm_calls,audit:d.audit}));box.append(checks);
+ if(answer.action==='escalate'){const b=el('button','Bổ sung kiến thức cho câu này','btn');b.onclick=()=>{$('evidence-dialog').close();fillAdmin(row.question)};box.append(b)}
+ }catch(e){if(version===detailVersion){loading.remove();box.append(el('p',e.message,'err'))}}
 }
 
 /* ---------- khởi động ---------- */

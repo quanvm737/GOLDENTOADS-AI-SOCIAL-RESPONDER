@@ -90,6 +90,11 @@ def generate(q: Question, parts: list[tuple[str, list[Source]]], llm) -> dict:
     if not isinstance(data, dict):
         raise ValueError("sai định dạng")
     result = {"sufficient": data.get("sufficient") is True, "checks": [], "llm_calls": 1}
+    proposed_answer = data.get("answer")
+    if isinstance(proposed_answer, str) and len(proposed_answer) > MAX_REPLY_LENGTH:
+        result["checks"].append(
+            f"câu trả lời AI đề xuất dài {len(proposed_answer)} ký tự, vượt giới hạn {MAX_REPLY_LENGTH}"
+        )
     if not result["sufficient"]:
         return result
     choices = data.get("choices")

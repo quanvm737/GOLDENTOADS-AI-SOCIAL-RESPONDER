@@ -56,6 +56,8 @@ class Ask(BaseModel):
     conversation_history: str | None = Field(default=None, max_length=2000)
     conversation_id: str | None = None
     topic: str | None = None
+    user_id: str | None = Field(default=None, max_length=64)      # người gửi giả lập khi thử trên dashboard
+    platform: str | None = Field(default=None, max_length=32)
 
 
 def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int = 8) -> FastAPI:
@@ -111,8 +113,9 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
     @app.get("/answers")
     def answers(limit: int = 50, action: str | None = None, reason: str | None = None,
                 contains: str | None = None, review: Literal["unrated", "reviewed", "correct", "incorrect"] | None = None,
-                user: str | None = None):
-        return store.recent(max(1, min(limit, 500)), action, reason, contains, review, user)
+                user: str | None = None, film_id: str | None = None, topic: str | None = None,
+                sentiment: str | None = None, origin: Literal["social", "test"] | None = None):
+        return store.recent(max(1, min(limit, 500)), action, reason, contains, review, user, film_id, topic, sentiment, origin)
 
     @app.post("/answers/{message_id}/review")
     def review_answer(message_id: str, body: Review):

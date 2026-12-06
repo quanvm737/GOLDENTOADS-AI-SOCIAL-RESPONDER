@@ -32,7 +32,8 @@ h1{margin:0;font-size:clamp(34px,4.4vw,54px);line-height:1.05;letter-spacing:-.0
 .interest{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:6px}.interest>div{padding:4px 22px 6px;border-left:1px solid var(--line);min-width:0}.interest>div:first-child{border-left:0;padding-left:0}
 .interest h3{margin:0 0 14px;font-size:14px;font-weight:700}.empty{color:var(--dim);font-size:13px}
 .rank{display:flex;justify-content:space-between;gap:10px;padding:7px 0;font-size:14px;border:0;background:none;width:100%;text-align:left;cursor:default}.rank span:last-child{color:var(--mute);font-variant-numeric:tabular-nums}
-button.rank{cursor:pointer}button.rank:hover span:first-child{color:var(--red)}
+button.rank{cursor:pointer;border-radius:8px;padding-inline:8px;margin-inline:-8px;width:calc(100% + 16px)}button.rank:hover{background:var(--panel2)}button.rank:hover span:first-child{color:var(--red)}button.rank.on{background:var(--red-soft)}button.rank.on span:first-child{color:var(--rose);font-weight:700}
+#feed-active{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}#feed-active:empty{display:none}.fchip{border:1px solid var(--red);background:var(--red-soft);color:var(--rose);border-radius:99px;padding:4px 12px;font-size:12px;cursor:pointer}.fchip:hover{filter:brightness(1.15)}
 .grid2{display:grid;grid-template-columns:minmax(300px,5fr) minmax(0,8fr);gap:20px;align-items:start}.grid2>.card{margin-bottom:0}
 label{display:block;margin:16px 0 7px;font-size:13px;color:var(--mute)}
 input,select,textarea{width:100%;background:#0a0a0c;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px}input:focus,select:focus,textarea:focus{border-color:var(--red);outline:none;box-shadow:0 0 0 3px #ef3b4630}textarea{resize:vertical;min-height:96px}input[type=checkbox]{width:auto;accent-color:var(--red)}
@@ -44,6 +45,7 @@ input,select,textarea{width:100%;background:#0a0a0c;border:1px solid var(--line)
 .row strong{display:block;font-size:14px;line-height:1.4}.meta{color:var(--dim);font-size:12px;margin-top:5px}.row .ans{font-size:14px;color:var(--text)}.src{color:var(--mute);font-size:12px;margin-top:7px;font-family:ui-monospace,Consolas,monospace}.row .side-r{text-align:right}
 .pill{display:inline-block;border-radius:99px;padding:3px 11px;font-size:11px;font-weight:700;margin:0 8px 0 0;white-space:nowrap}.pill.auto_reply{background:var(--green-soft);color:var(--green)}.pill.ask_clarify{background:var(--amber-soft);color:var(--amber)}.pill.escalate{background:#2c1215;color:var(--rose)}.pill.ignore{background:var(--gray-soft);color:#a8a8b0}
 .row .side-r .pill{margin:0}.row .side-r .btn{display:block;margin:8px 0 0 auto}
+.chk{display:inline-flex;align-items:center;gap:8px;margin:0;font-size:12px;color:var(--mute);white-space:nowrap;cursor:pointer}.chk input,.toolbar .chk input{width:auto;padding:0;margin:0}
 .linklike{background:none;border:0;padding:0;color:inherit;text-align:left;font:inherit;cursor:pointer}.linklike:hover,.linklike:focus-visible{color:var(--red);text-decoration:underline;text-underline-offset:3px}.linklike.meta{color:var(--dim);margin-top:5px;display:block}
 #asker-dialog{width:min(820px,95vw)}#asker-dialog h3{margin:22px 0 8px;font-size:14px}dl.kv{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 18px;margin:14px 0 0;font-size:13px}dl.kv dt{color:var(--mute)}dl.kv dd{margin:0;font-weight:600;overflow-wrap:anywhere}.quote{border-left:3px solid var(--red);padding:6px 14px;background:var(--bg);border-radius:0 8px 8px 0}.other{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}.other button{text-align:left}
 .trust{display:flex;align-items:center;gap:10px;margin-top:9px;font-size:12px;color:var(--mute);flex-wrap:wrap}.trust b{color:var(--text);font-size:13px}.trust .meter{width:96px;height:6px;border-radius:99px;background:var(--panel2);overflow:hidden}.trust .meter i{display:block;height:100%;background:var(--green);border-radius:99px}.trust.mid .meter i{background:var(--amber)}.trust.low .meter i{background:var(--red)}.trust .ok{color:var(--green)}.trust .no{color:var(--rose)}
@@ -56,9 +58,9 @@ input,select,textarea{width:100%;background:#0a0a0c;border:1px solid var(--line)
 .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:20px 0 6px;background:var(--bg)}.kpi{padding:18px 20px;border-left:1px solid var(--line);border-top:1px solid var(--line)}.kpi:nth-child(5n+1){border-left:0}.kpi:nth-child(-n+5){border-top:0}.kpi strong{display:block;font-size:26px;letter-spacing:-.03em}.kpi span{color:var(--mute);font-size:12px}
 .chart-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}.chart{border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0;max-height:320px;overflow:auto}.chart h3{margin:0 0 12px;font-size:13px}.timeline{grid-column:1/-1;max-height:none}.timeline .bar{display:inline-block;min-width:120px;width:calc(100%/7 - 8px);margin:4px}
 .bar{position:relative;margin:6px 0;padding:6px 10px;border-radius:7px;background:var(--panel2);font-size:12px;overflow:hidden}.bar i{position:absolute;inset:0 auto 0 0;background:var(--red);opacity:.28}.bar b{position:relative;font-weight:400}
-.keyword-panel{margin-top:18px;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.keyword-panel h3{margin:0 0 6px;font-size:16px}.keyword-panel summary{cursor:pointer}#word-cloud{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 16px;padding:22px 10px;min-height:220px;line-height:1.1}
+.keyword-panel{margin-top:18px;padding:20px;border:1px solid var(--line);border-radius:14px;background:var(--bg)}.keyword-panel h3{margin:0 0 6px;font-size:16px}.keyword-panel summary{cursor:pointer}#word-cloud{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;align-content:center;gap:2px 16px;padding:14px 10px;min-height:150px;max-height:230px;overflow-y:auto;line-height:1.1}
 #word-cloud .tag-word{border:0;background:transparent;padding:2px 4px;margin:0;font-weight:700;letter-spacing:-.02em;cursor:pointer;border-radius:8px;transition:opacity .15s,transform .15s;white-space:nowrap}
-#word-cloud .tag-word:hover,#word-cloud .tag-word:focus-visible{opacity:.7;transform:scale(1.07);outline:none;background:#ffffff10}#word-cloud .tag-word.up{writing-mode:vertical-rl}
+#word-cloud .tag-word:hover,#word-cloud .tag-word:focus-visible{opacity:.7;transform:scale(1.07);outline:none;background:#ffffff10}#word-cloud .tag-word.up{writing-mode:vertical-rl}#word-cloud .tag-word.on{text-decoration:underline;text-underline-offset:6px;background:#ef3b4620}
 table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th{color:var(--mute);font-weight:600;background:var(--bg)}.table-wrap{overflow:auto}#report-table{min-width:900px}#report-table button{margin:0;white-space:nowrap}.pager{display:flex;gap:12px;align-items:center;justify-content:flex-end;margin-top:12px}
 dialog{width:min(860px,95vw);max-height:88dvh;overflow:auto;background:var(--panel);color:var(--text);border:1px solid #34343c;border-radius:16px;padding:26px}dialog::backdrop{background:#000c}dialog .close{float:right}dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.7 Consolas,monospace;background:var(--bg);padding:14px;border-radius:10px}.source-record{border-top:1px solid var(--line);padding:14px 0}.source-record h3{color:var(--rose);font-size:15px}
 footer{padding:0 40px 30px;color:var(--dim);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -82,10 +84,10 @@ footer{padding:0 40px 30px;color:var(--dim);font-size:12px;display:flex;justify-
   <a href="#tong-quan" data-nav="tong-quan"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Tổng quan</a>
   <a href="#thu-cau-tra-loi" data-nav="thu-cau-tra-loi"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/></svg>Thử câu trả lời</a>
   <a href="#cau-hoi-truc-tiep" data-nav="cau-hoi-truc-tiep"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.7 7L4 20l1.1-4.6A8 8 0 1 1 21 12Z"/></svg>Câu hỏi trực tiếp</a>
+  <a href="#bao-cao" data-nav="bao-cao"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Báo cáo chi tiết</a>
  </nav>
  <h4>QUẢN TRỊ</h4>
  <nav>
-  <a href="#bao-cao" data-nav="bao-cao"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>Báo cáo &amp; thống kê</a>
   <a href="#ho-tro" data-nav="ho-tro"><svg viewBox="0 0 24 24"><path d="M3 12h5l2 3h4l2-3h5M5 5h14l2 7v7H3v-7Z"/></svg>Hộp hỗ trợ<span class="count" id="nav-pending"></span></a>
   <a href="#kien-thuc" data-nav="kien-thuc"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2ZM4 19V5"/></svg>Kiến thức</a>
   <a href="#du-lieu" data-nav="du-lieu"><svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>Kiểm tra dữ liệu</a>
@@ -111,11 +113,18 @@ footer{padding:0 40px 30px;color:var(--dim);font-size:12px;display:flex;justify-
    <div><h3>Cảm xúc</h3><div id="ov-sent"><span class="empty">Chưa có dữ liệu</span></div></div>
   </div>
  </div>
+ <div class="card" id="cloud-card">
+  <div class="card-head"><div><h2>Đám mây từ khóa</h2><p class="sub">Chữ càng lớn càng được nhắc nhiều. Bấm một từ để lọc danh sách Câu hỏi trực tiếp bên dưới (bấm lại để bỏ lọc). Không tính spam và retry.</p></div></div>
+  <div id="word-cloud" aria-label="Các từ được nhắc nhiều"></div>
+  <details><summary class="mute">Xem số lượt của 10 từ đứng đầu</summary><div id="keyword-ranking"></div></details>
+ </div>
  <div class="grid2">
   <section class="card" id="try-card">
    <h2>Thử câu trả lời</h2><p class="sub">Gửi thẳng câu hỏi vào engine hiện tại.</p>
    <div class="chips" id="samples" style="margin-top:16px"></div>
    <label for="try-content">Câu hỏi</label><textarea id="try-content" rows="3" placeholder="Nhập câu hỏi của khán giả…" maxlength="1000"></textarea>
+   <div class="row2"><div><label for="try-user">Mã người gửi giả lập (không bắt buộc)</label><input id="try-user" placeholder="Ví dụ: SOC0001" maxlength="64"></div>
+   <div><label for="try-platform">Nền tảng</label><select id="try-platform"><option value="">(không chọn)</option><option>facebook</option><option>youtube</option><option>tiktok</option></select></div></div>
    <label for="try-film">Phim trong bài đăng</label><select id="try-film"><option value="">(không có)</option></select>
    <label for="try-at">Thời điểm hỏi</label><input id="try-at" type="datetime-local" step="1" value="2026-10-23T23:00:00">
    <label for="try-history">Câu trước đó (nếu có)</label><input id="try-history" placeholder="Ví dụ: Khách: Frost &amp; Glow tập 3 khi nào chiếu?">
@@ -124,17 +133,16 @@ footer{padding:0 40px 30px;color:var(--dim);font-size:12px;display:flex;justify-
   </section>
   <section class="card" id="feed-card">
    <div class="card-head" style="margin-bottom:12px"><div><h2>Câu hỏi trực tiếp</h2><p class="sub">Các phản hồi mới nhất từ dashboard và luồng ingest.</p></div>
-    <div class="toolbar"><input id="feed-search" type="search" placeholder="Lọc câu hỏi…" aria-label="Lọc câu hỏi"><button class="icon-btn" id="feed-refresh" title="Tải lại" aria-label="Tải lại"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button></div></div>
+    <div class="toolbar"><label class="chk" title="Ẩn các câu gõ thử ở ô Thử câu trả lời"><input type="checkbox" id="feed-real"> Chỉ câu từ mạng xã hội</label><input id="feed-search" type="search" placeholder="Lọc câu hỏi…" aria-label="Lọc câu hỏi"><button class="icon-btn" id="feed-refresh" title="Tải lại" aria-label="Tải lại"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button></div></div>
    <div class="tabs" id="feed-tabs" role="tablist"></div>
+   <div id="feed-active" aria-label="Bộ lọc đang chọn"></div>
    <div class="feed" id="feed"></div>
   </section>
  </div>
-</div>
 
-<!-- ============ BÁO CÁO & THỐNG KÊ ============ -->
-<div id="v-bao-cao" hidden>
- <div class="hero"><div><h1>Báo cáo &amp; thống kê</h1><p>Lọc theo thời gian, phim, nhãn; xem căn cứ từng câu và xuất báo cáo.</p></div></div>
- <section class="card">
+ <!-- Báo cáo chi tiết (gộp vào Tổng quan) -->
+ <section class="card" id="report-card">
+  <div class="card-head"><div><h2>Báo cáo chi tiết</h2><p class="sub">Lọc theo thời gian, phim, nhãn; xem căn cứ từng câu và xuất báo cáo CSV hoặc Excel.</p></div></div>
   <form id="report-filter"><details id="filter-details" class="fold"><summary>Bộ lọc <span class="mute">· Thời gian, phim, nhãn và từ khóa</span></summary>
    <div class="filter-grid">
     <div><label for="f-start">Từ thời điểm</label><input id="f-start" type="datetime-local" step="1"></div><div><label for="f-end">Đến thời điểm</label><input id="f-end" type="datetime-local" step="1"></div>
@@ -149,7 +157,6 @@ footer{padding:0 40px 30px;color:var(--dim);font-size:12px;display:flex;justify-
   <div class="acts"><button type="button" class="btn line" id="export-csv">Xuất CSV ↓</button><button type="button" class="btn line" id="export-xlsx">Xuất Excel ↓</button><label><input type="checkbox" id="auto-refresh" checked> Tự cập nhật mỗi 8 giây</label></div></form>
   <p id="report-status" class="mute" role="status"></p><div id="report-error" class="err" role="alert"></div>
   <div id="kpis" class="kpis"></div>
-  <div class="keyword-panel"><h3>Người xem đang nhắc đến điều gì?</h3><p class="mute">Từ được nhắc càng nhiều thì chữ càng lớn. Bấm một từ để lọc câu liên quan. Không tính spam và retry.</p><div id="word-cloud" aria-label="Các từ được nhắc nhiều"></div><details><summary class="mute">Xem số lượt của 10 từ đứng đầu</summary><div id="keyword-ranking"></div></details></div>
   <details class="fold" style="margin-top:18px"><summary>Phân tích chi tiết <span class="mute">· Xu hướng, cảm xúc và chất lượng phản hồi</span></summary>
    <div class="chart-grid"><div class="chart timeline"><h3>Lượng bình luận theo ngày · giờ Việt Nam</h3><div id="chart-timeline"></div></div>
     <div class="chart"><h3>Chủ đề</h3><div id="chart-topic"></div></div><div class="chart"><h3>Intent (không suy từ chủ đề)</h3><div id="chart-intent"></div></div><div class="chart"><h3>Cảm xúc</h3><div id="chart-sentiment"></div></div>
@@ -219,8 +226,8 @@ function trust(a){
 function filmName(id){return id?(titles[id]||id):'không rõ phim'}
 
 /* ---------- điều hướng ---------- */
-const VIEWS={'tong-quan':'v-tong-quan','bao-cao':'v-bao-cao','ho-tro':'v-ho-tro','kien-thuc':'v-kien-thuc','du-lieu':'v-du-lieu'};
-const ANCHORS={'thu-cau-tra-loi':'try-card','cau-hoi-truc-tiep':'feed-card'};
+const VIEWS={'tong-quan':'v-tong-quan','ho-tro':'v-ho-tro','kien-thuc':'v-kien-thuc','du-lieu':'v-du-lieu'};
+const ANCHORS={'thu-cau-tra-loi':'try-card','cau-hoi-truc-tiep':'feed-card','bao-cao':'report-card'};
 let validated=false;
 function route(h){
   h=h||'tong-quan'; if(!VIEWS[h]&&!ANCHORS[h]) h='tong-quan';
@@ -228,8 +235,7 @@ function route(h){
   for(const [k,id] of Object.entries(VIEWS)) $(id).hidden=k!==view;
   document.querySelectorAll('.side a').forEach(a=>{const on=a.dataset.nav===h;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   if(ANCHORS[h]) $(ANCHORS[h]).scrollIntoView({block:'start'}); else window.scrollTo(0,0);
-  if(view==='tong-quan'){loadOverview();loadFeed()}
-  if(view==='bao-cao') refresh();
+  if(view==='tong-quan'){loadOverview();loadFeed();refresh()}
   if(view==='ho-tro') loadInbox();
   if(view==='kien-thuc') loadAdmin();
   if(view==='du-lieu'&&!validated){validated=true;$('val-run').click()}
@@ -237,10 +243,24 @@ function route(h){
 window.addEventListener('hashchange',()=>route(location.hash.slice(1)));
 
 /* ---------- tổng quan ---------- */
-function rankList(box,rows,onClick){
+function rankList(box,rows,field){
   box.replaceChildren();
   if(!rows.length){box.append(el('span','Chưa có dữ liệu','empty'));return}
-  for(const [name,n] of rows){const r=el(onClick?'button':'div',null,'rank');r.append(el('span',name),el('span',String(n)));if(onClick){r.type='button';r.onclick=()=>onClick(name)}box.append(r)}
+  for(const [name,n,key] of rows){const r=el('button',null,'rank'+(feed[field]===key?' on':''));r.type='button';r.title='Bấm để lọc các câu hỏi liên quan (bấm lại để bỏ lọc)';
+    r.append(el('span',name),el('span',String(n)));r.onclick=()=>setFeed(field,key,name);box.append(r)}
+}
+const FILTER_NAMES={contains:'Từ khóa',film_id:'Phim',topic:'Chủ đề',sentiment:'Cảm xúc'};
+function setFeed(field,key,label){
+  feed[field]=feed[field]===key?'':key;feed.labels[field]=label;
+  if(field==='contains')$('feed-search').value=feed.contains;
+  drawActive();loadFeed();loadOverview();if(feed[field])$('feed-card').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function drawActive(){
+  document.querySelectorAll('#word-cloud .tag-word').forEach(b=>b.classList.toggle('on',b.textContent===feed.contains));
+  const box=$('feed-active');box.replaceChildren();
+  for(const f of Object.keys(FILTER_NAMES)){if(!feed[f])continue;
+    const b=el('button',`${FILTER_NAMES[f]}: ${feed.labels[f]||feed[f]}  ✕`,'fchip');b.type='button';b.title='Bỏ bộ lọc này';
+    b.onclick=()=>{feed[f]='';if(f==='contains')$('feed-search').value='';drawActive();loadFeed();loadOverview()};box.append(b)}
 }
 async function loadOverview(){
   try{
@@ -249,16 +269,16 @@ async function loadOverview(){
     $('ov-count').textContent=`${ins.total} câu đã xử lý`;
     $('data-tag').textContent=s.data==='mock'?'Dữ liệu mô phỏng':'Dữ liệu BTC cấp';
     $('conn').replaceChildren(el('i',null,'dot'+(s.ingest&&s.connected?'':' off')),document.createTextNode(!s.ingest?'WebSocket đang tắt':s.connected?'WebSocket đã kết nối':'WebSocket đang nối lại'));
-    rankList($('ov-words'),ins.words.slice(0,7).map(w=>[w.text,w.count]),w=>{feed.contains=w;$('feed-search').value=w;route('cau-hoi-truc-tiep');loadFeed()});
+    rankList($('ov-words'),ins.words.slice(0,7).map(w=>[w.text,w.count,w.text]),'contains');
     if(!ins.words.length){$('ov-words').replaceChildren(el('span','Từ khóa sẽ xuất hiện khi có đủ câu hỏi.','empty'))}
-    rankList($('ov-films'),ins.films.slice(0,6).map(f=>[f.title,f.count]));
-    rankList($('ov-topics'),Object.entries(ins.topics).slice(0,6).map(([k,v])=>[TOPIC_VI[k]||k,v]));
-    rankList($('ov-sent'),Object.entries(ins.sentiments).map(([k,v])=>[SENT_VI[k]||k,v]));
+    rankList($('ov-films'),ins.films.slice(0,6).map(f=>[f.title,f.count,f.film_id]),'film_id');
+    rankList($('ov-topics'),Object.entries(ins.topics).slice(0,8).map(([k,v])=>[TOPIC_VI[k]||k,v,k]),'topic');
+    rankList($('ov-sent'),Object.entries(ins.sentiments).map(([k,v])=>[SENT_VI[k]||k,v,k]),'sentiment');
   }catch(e){$('conn').replaceChildren(el('i',null,'dot off'),document.createTextNode('Mất kết nối máy chủ'))}
 }
 
 /* ---------- câu hỏi trực tiếp ---------- */
-const feed={tab:'',contains:''};
+const feed={tab:'',contains:'',film_id:'',topic:'',sentiment:'',origin:'',labels:{}};
 const TABS=[['','Tất cả'],['auto_reply','Tự trả lời'],['ask_clarify','Hỏi lại'],['escalate','Chuyển người'],['ignore','Bỏ qua']];
 function drawTabs(){$('feed-tabs').replaceChildren(...TABS.map(([k,n])=>{const b=el('button',n,k===feed.tab?'on':'');b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',String(k===feed.tab));b.onclick=()=>{feed.tab=k;drawTabs();loadFeed()};return b}))}
 function toRow(x){return {question:x.question,answer:x.answer,action:x.answer.action,message_id:x.question.message_id}}
@@ -268,7 +288,11 @@ async function openAsker(x){
   const q=x.question,a=x.answer,box=$('asker-content');box.replaceChildren();
   $('asker-title').textContent=q.user_id?'Người hỏi '+q.user_id:'Người hỏi';
   if(!$('asker-dialog').open)$('asker-dialog').showModal();
-  if(!q.user_id)box.append(el('p','Đây là câu thử nghiệm gõ trên dashboard, hoặc câu đến không kèm mã người dùng, nên không có hồ sơ người hỏi.','mute'));
+  if(!q.user_id){const test=String(q.message_id).startsWith('ASK-');
+    const note=el('div',null,'quote');note.append(el('b',test?'Đây là câu gõ thử trên dashboard (mã ASK-…), không có người dùng thật phía sau.':'Câu này đến không kèm mã người dùng.'),
+      el('div',test?'Chỉ các câu từ luồng của BTC (mã MSG-…) mới có mã người dùng như SOC5373. Khi thử, bạn có thể điền "Mã người gửi giả lập" để xem hồ sơ.':'Nên chưa có hồ sơ người hỏi.','mute'));
+    const go=el('button','Xem các câu từ mạng xã hội →','btn sm');go.type='button';go.onclick=()=>{$('asker-dialog').close();$('feed-real').checked=true;feed.origin='social';loadFeed();$('feed-card').scrollIntoView({behavior:'smooth',block:'start'})};
+    note.append(go);box.append(note)}
   const rows=[['Mã người dùng',q.user_id||'—'],['Nền tảng',q.platform||'—'],['Bài đăng / hội thoại',q.conversation_id||'—'],['Mã bình luận',q.message_id],['Trả lời cho bình luận',q.parent_message_id||'— (bình luận gốc)'],['Phim của bài đăng',q.film_id?`${filmName(q.film_id)} (${q.film_id})`:'Không rõ'],['Thời điểm hỏi',fmtTime(q.created_at)],['Chủ đề (BTC gắn)',q.topic?(TOPIC_VI[q.topic]||q.topic):'—'],['Cảm xúc (BTC gắn)',SENT_VI[q.sentiment]||q.sentiment||'—'],['Mức ưu tiên (BTC gắn)',PRIO_VI[q.priority]||q.priority||'—']];
   const dl=el('dl',null,'kv');for(const [k,v] of rows)dl.append(el('dt',k),el('dd',String(v)));
   box.append(dl,el('h3','Nội dung câu hỏi'),el('div',q.content,'quote'));
@@ -289,7 +313,7 @@ function feedRow(x){
   const sender=el('button','Người gửi: '+who(q)+' ›','linklike meta');sender.title='Bấm để xem hồ sơ người hỏi';sender.onclick=()=>openAsker(x);
   left.append(title,el('div',`${fmtTime(q.created_at)} · ${filmName(q.film_id)}`,'meta'),sender);
   const mid=el('div');
-  if(a.answer){const p=el('div',null,'ans');p.append(el('span',NAMES[a.action],'pill '+a.action),document.createTextNode(a.answer));mid.append(p)}
+  if(a.answer)mid.append(el('div',a.answer,'ans'));
   else mid.append(el('div',a.reason||'Không phản hồi','ans'));
   mid.append(el('div',a.action==='auto_reply'?`Nguồn: ${a.sources.join(', ')||'không'}`:(a.sources.length?`Nguồn: ${a.sources.join(', ')} · `:'')+a.reason,'src'));
   if(a.action==='auto_reply')mid.append(trust(a));
@@ -300,11 +324,12 @@ function feedRow(x){
 }
 let feedVersion=0;
 async function loadFeed(){
-  const v=++feedVersion,p=new URLSearchParams({limit:40});if(feed.tab)p.set('action',feed.tab);if(feed.contains)p.set('contains',feed.contains);
+  const v=++feedVersion,p=new URLSearchParams({limit:40});if(feed.tab)p.set('action',feed.tab);for(const k of ['contains','film_id','topic','sentiment','origin'])if(feed[k])p.set(k,feed[k]);
   try{const list=await fetch('/answers?'+p).then(r=>r.json());if(v!==feedVersion)return;
     $('feed').replaceChildren(...(list.length?list.map(feedRow):[el('p','Chưa có câu hỏi phù hợp.','empty')]))}catch(e){}
 }
-let typing;$('feed-search').oninput=e=>{clearTimeout(typing);typing=setTimeout(()=>{feed.contains=e.target.value.trim();loadFeed()},250)};
+$('feed-real').onchange=e=>{feed.origin=e.target.checked?'social':'';loadFeed()};
+let typing;$('feed-search').oninput=e=>{clearTimeout(typing);typing=setTimeout(()=>{feed.contains=e.target.value.trim();feed.labels.contains=feed.contains;drawActive();loadFeed();loadOverview()},250)};
 $('feed-refresh').onclick=()=>{loadFeed();loadOverview()};
 
 /* ---------- thử câu trả lời ---------- */
@@ -320,7 +345,7 @@ function answerCard(q,a,full){
 $('try-send').onclick=async()=>{
   const text=$('try-content').value.trim();if(!text){$('try-result').replaceChildren(el('p','Nhập câu hỏi trước nhé.','mute'));return}
   const b=$('try-send');b.disabled=true;$('try-result').replaceChildren(el('p','Đang xử lý…','mute'));
-  try{const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:text,film_id:$('try-film').value||null,created_at:$('try-at').value||null,conversation_history:$('try-history').value||null})});
+  try{const r=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({content:text,film_id:$('try-film').value||null,created_at:$('try-at').value||null,conversation_history:$('try-history').value||null,user_id:$('try-user').value.trim()||null,platform:$('try-platform').value||null})});
     const d=await r.json();if(!r.ok)throw Error(r.status===422?'Câu hỏi không hợp lệ':'Lỗi '+r.status);
     $('try-result').replaceChildren(answerCard(d.question,d.answer,true));loadFeed();loadOverview();
   }catch(e){$('try-result').replaceChildren(el('p',e.message,'err'))}finally{b.disabled=false}
@@ -400,17 +425,17 @@ function label(k,v){return v==='__unknown__'||v==='Chưa xác định'?'Chưa x�
 function barsReport(id,values,key=''){const entries=Object.entries(values).sort((a,b)=>b[1]-a[1]),max=Math.max(1,...entries.map(x=>x[1]));$(id).replaceChildren();if(!entries.length){$(id).append(el('p','Chưa có dữ liệu trong phạm vi này.','mute'));return}for(const [name,n] of entries){const d=el('div',null,'bar'),i=el('i');i.style.width=(n/max*100)+'%';d.append(i,el('b',label(key,name)+' · '+n));$(id).append(d)}}
 function renderKeywords(words){
   const cloud=$('word-cloud');cloud.replaceChildren();
-  const list=(words||[]).slice(0,70);
+  const list=(words||[]).slice(0,45);          // giới hạn cứng: đám mây không to ra khi có thêm câu hỏi
   if(!list.length){cloud.append(el('p','Chưa có bình luận phù hợp để thống kê từ khóa.','mute'));$('keyword-ranking').replaceChildren();return}
   const max=Math.max(1,...list.map(w=>w.count)),min=Math.min(...list.map(w=>w.count));
   const colors=['#b3263d','#866000','#187448','#315bad','#7545a8','#aa501b','#13737c','#a32e6a','#484852'];
   const ordered=[];list.forEach((w,i)=>i%2?ordered.push(w):ordered.unshift(w));       // từ lớn nhất nằm giữa
   for(const w of ordered){
     const rank=list.indexOf(w),ratio=max===min?1:(Math.sqrt(w.count)-Math.sqrt(min))/(Math.sqrt(max)-Math.sqrt(min));
-    const b=el('button',w.text,'tag-word'+(rank>=24&&rank%5===0?' up':''));b.type='button';
+    const b=el('button',w.text,'tag-word'+(rank>=24&&rank%5===0?' up':'')+(feed.contains===w.text?' on':''));b.type='button';
     b.style.fontSize=(13+ratio*46).toFixed(1)+'px';b.style.color=colors[rank%colors.length];
-    b.title=w.text+' · '+w.count+' lượt';b.setAttribute('aria-label',w.text+', '+w.count+' lượt, bấm để lọc câu liên quan');
-    b.onclick=()=>{applied.set('search',w.text);$('f-search').value=w.text;reportPage=1;refresh()};cloud.append(b);
+    b.title=w.text+' · '+w.count+' lượt';b.setAttribute('aria-label',w.text+', '+w.count+' lượt, bấm để lọc câu hỏi trực tiếp');
+    b.onclick=()=>setFeed('contains',w.text,w.text);cloud.append(b);
   }
   barsReport('keyword-ranking',Object.fromEntries(list.slice(0,10).map(w=>[w.text,w.count])));
 }
@@ -462,6 +487,7 @@ async function detail(row){
 /* ---------- khởi động ---------- */
 fetch('/films').then(r=>r.json()).then(l=>{for(const f of l){titles[f.film_id]=f.title;const t=`${f.film_id} · ${f.title}`;for(const id of ['try-film','adm-film']){const o=el('option',t);o.value=f.film_id;$(id).append(o)}}loadFeed();loadOverview()});
 drawTabs();route(location.hash.slice(1));
-setInterval(()=>{if(!$('v-tong-quan').hidden&&!(document.activeElement&&document.activeElement.closest('#feed'))){loadFeed();loadOverview()}if(!$('v-bao-cao').hidden&&$('auto-refresh').checked)refresh();if(!$('v-ho-tro').hidden&&!(document.activeElement&&document.activeElement.closest('#inbox')))loadInbox()},8000);
+if(ANCHORS[location.hash.slice(1)])setTimeout(()=>$(ANCHORS[location.hash.slice(1)]).scrollIntoView({block:'start'}),1500);   // mở thẳng #bao-cao: chờ dữ liệu tải xong rồi mới cuộn
+setInterval(()=>{if(!$('v-tong-quan').hidden&&!(document.activeElement&&document.activeElement.closest('#feed'))){loadFeed();loadOverview();if($('auto-refresh').checked)refresh()}if(!$('v-ho-tro').hidden&&!(document.activeElement&&document.activeElement.closest('#inbox')))loadInbox()},8000);
 loadInbox();
 </script></body></html>

@@ -116,3 +116,22 @@ def test_answers_can_be_filtered_by_sender(tmp_path):
                           Answer(message_id=mid, action="auto_reply"))
     with client(tmp_path, store) as c:
         assert [r["question"]["message_id"] for r in c.get("/answers?user=SOC2").json()] == ["S2"]
+
+
+def test_answers_filtered_by_film_topic_sentiment(tmp_path):
+    store = Store(tmp_path / "t.db")
+    from app.models import Question
+    for mid, film, topic, sentiment in (("T1", "F1", "pricing", "neutral"), ("T2", "F2", "refund", "negative")):
+        store.save_answer(Question(message_id=mid, content="hi", created_at="2026-10-23 10:00:00", film_id=film, topic=topic,
+                                   sentiment=sentiment), Answer(message_id=mid, action="auto_reply"))
+    with client(tmp_path, store) as c:
+        ids = lambda q: [r["question"]["message_id"] for r in c.get("/answers?" + q).json()]
+        assert ids("film_id=F2") == ["T2"] and ids("topic=pricing") == ["T1"] and ids("sentiment=negative&film_id=F2") == ["T2"]
+
+
+def test_ask_keeps_the_sender_given_by_the_tester(tmp_path):
+    with client(tmp_path) as c:
+        c.post("/ask", json={"content": "xin chào", "user_id": "SOC9999", "platform": "tiktok"})
+        row = c.get("/answers?user=SOC9999").json()[0]["question"]
+        assert (row["user_id"], row["platform"]) == ("SOC9999", "tiktok")
+        assert c.get("/answers?origin=social").json() == [] and len(c.get("/answers?origin=test").json()) == 1

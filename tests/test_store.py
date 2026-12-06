@@ -126,3 +126,22 @@ def test_recent_filters_by_sender(tmp_path):
                       Answer(message_id=mid, action="auto_reply"))
     assert sorted(r["question"]["message_id"] for r in s.recent(50, user="SOC1")) == ["U1", "U3"]
     assert s.recent(50, user="SOC9") == []
+
+
+def test_recent_filters_by_film_topic_and_sentiment(tmp_path):
+    s = Store(tmp_path / "l.db")
+    labels = [("F1", "pricing", "neutral"), ("F1", "refund", "negative"), ("F2", "pricing", "negative")]
+    for i, (film, topic, sentiment) in enumerate(labels):
+        s.save_answer(Question(message_id=f"L{i}", content=f"c{i}", created_at="2026-10-23 10:00:00", film_id=film,
+                               topic=topic, sentiment=sentiment), Answer(message_id=f"L{i}", action="auto_reply"))
+    got = lambda **kw: sorted(r["question"]["content"] for r in s.recent(50, **kw))
+    assert got(film_id="F1") == ["c0", "c1"] and got(topic="pricing") == ["c0", "c2"] and got(sentiment="negative") == ["c1", "c2"]
+    assert got(film_id="F1", topic="pricing", sentiment="neutral") == ["c0"] and got(film_id="nope") == []
+
+
+def test_recent_can_tell_social_questions_from_dashboard_tests(tmp_path):
+    s = Store(tmp_path / "o.db")
+    for mid in ("MSG1", "ASK-1", "MSG2"):
+        s.save_answer(Question(message_id=mid, content=mid, created_at="2026-10-23 10:00:00"), Answer(message_id=mid, action="auto_reply"))
+    ids = lambda origin: sorted(r["question"]["message_id"] for r in s.recent(50, origin=origin))
+    assert ids("social") == ["MSG1", "MSG2"] and ids("test") == ["ASK-1"] and ids(None) == ["ASK-1", "MSG1", "MSG2"]

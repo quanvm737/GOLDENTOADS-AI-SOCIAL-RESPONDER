@@ -77,7 +77,9 @@ class Store:
         return self._row(rows[0]) if rows else None
 
     def recent(self, limit: int = 50, action: str | None = None, reason: str | None = None,
-               contains: str | None = None, review: str | None = None, user: str | None = None) -> list[dict]:
+               contains: str | None = None, review: str | None = None, user: str | None = None,
+               film_id: str | None = None, topic: str | None = None, sentiment: str | None = None,
+               origin: str | None = None) -> list[dict]:
         """review: unrated (câu tự trả lời chưa chấm), reviewed (đã chấm), correct hoặc incorrect."""
         where, args = [], []
         if action:
@@ -94,8 +96,13 @@ class Store:
         rows = [self._row(r) for r in self._read(sql, tuple(args))]
         if reason:
             rows = [r for r in rows if reason_key(r["answer"]["reason"]) == reason]
+        if origin:                      # test: câu gõ thử trên dashboard (mã ASK-…); social: câu từ luồng BTC
+            rows = [r for r in rows if r["question"]["message_id"].startswith("ASK-") == (origin == "test")]
         if user:
             rows = [r for r in rows if r["question"].get("user_id") == user]
+        for field, wanted in (("film_id", film_id), ("topic", topic), ("sentiment", sentiment)):
+            if wanted:
+                rows = [r for r in rows if r["question"].get(field) == wanted]
         if contains:
             rows = [r for r in rows if contains.lower() in r["question"]["content"].lower()]
         return rows[:limit]

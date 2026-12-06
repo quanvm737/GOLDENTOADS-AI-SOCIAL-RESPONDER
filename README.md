@@ -226,11 +226,16 @@ Với `LLM_MODE=real`, mỗi câu cần AI sẽ tốn lượt gọi DeepSeek.
 **Màn khách hàng (`/`):** khung chat như khán giả nhìn thấy: hỏi, nhận câu trả lời kèm mã nguồn, hỏi nối tiếp. Mục "Cài đặt demo" cho chọn phim và thời điểm hỏi.
 
 **Màn quản trị (`/admin`)** có thanh điều hướng bên trái:
-1. **Tổng quan:** bảng chỉ số (câu đã xử lý, đang chờ, tự trả lời, độ tin cậy trung bình), thẻ "Người xem đang quan tâm gì" (từ khóa, phim, chủ đề, cảm xúc; bấm từ khóa để lọc), **Thử câu trả lời** (gửi câu hỏi giả lập, chọn phim và thời điểm hỏi) và **Câu hỏi trực tiếp** (lọc theo hành động, tìm câu hỏi, xem căn cứ từng câu; mỗi câu tự trả lời có thanh độ tin cậy; bấm vào câu hỏi hoặc dòng "Người gửi" để xem hồ sơ người hỏi: mã ẩn danh, nền tảng, bài đăng, nhãn của BTC, hội thoại trước đó và các câu khác của người này).
-2. **Báo cáo & thống kê:** bộ lọc chung (thời gian, phim, tập, nền tảng, chủ đề, ý định, cảm xúc, hành động, từ khóa), chỉ số, đám mây từ khóa (chữ càng lớn càng được nhắc nhiều, bấm để lọc), biểu đồ phân bố và theo ngày, bảng chi tiết có nút "Xem căn cứ", xuất CSV hoặc Excel, tự cập nhật mỗi 8 giây.
-3. **Hộp hỗ trợ:** các câu bot chuyển nhân viên, AI soạn nháp, nhân viên sửa và gửi.
-4. **Kiến thức:** admin thêm hoặc thay kiến thức có hạn hiệu lực.
-5. **Kiểm tra dữ liệu:** chạy kiểm tra các bảng của BTC.
+1. **Tổng quan** (một màn duy nhất, các mục bên trái "Thử câu trả lời", "Câu hỏi trực tiếp", "Báo cáo chi tiết" chỉ cuộn tới phần tương ứng):
+   - bảng chỉ số (câu đã xử lý, đang chờ, tự trả lời, độ tin cậy trung bình);
+   - thẻ "Người xem đang quan tâm gì": từ khóa, phim, chủ đề, cảm xúc, **mục nào cũng bấm được** để lọc danh sách câu hỏi;
+   - đám mây từ khóa (chữ càng lớn càng được nhắc nhiều; bấm một từ để lọc);
+   - **Thử câu trả lời**: gửi câu hỏi giả lập, chọn phim, thời điểm hỏi, mã người gửi và nền tảng;
+   - **Câu hỏi trực tiếp**: lọc theo hành động, tìm câu hỏi, có thể chỉ xem câu từ mạng xã hội; mỗi câu tự trả lời có thanh độ tin cậy; bấm vào câu hỏi hoặc dòng "Người gửi" để xem hồ sơ người hỏi (mã ẩn danh, nền tảng, bài đăng, nhãn của BTC, hội thoại trước đó, các câu khác của người này); nút "Xem căn cứ" mở các nguồn đã dùng;
+   - **Báo cáo chi tiết**: bộ lọc chung (thời gian, phim, tập, nền tảng, chủ đề, ý định, cảm xúc, hành động, từ khóa), chỉ số, biểu đồ phân bố và theo ngày, bảng chi tiết có phân trang, xuất CSV hoặc Excel, tự cập nhật mỗi 8 giây.
+2. **Hộp hỗ trợ:** các câu bot chuyển nhân viên, AI soạn nháp, nhân viên sửa và gửi.
+3. **Kiến thức:** admin thêm hoặc thay kiến thức có hạn hiệu lực.
+4. **Kiểm tra dữ liệu:** chạy kiểm tra các bảng của BTC.
 
 **Hộp việc cho nhân viên:** mọi câu bot chuyển người nằm trong danh sách có trạng thái Chờ xử lý, Đã trả lời, Đã từ chối. Nhân viên bấm "Soạn nháp bằng AI": AI đọc câu hỏi, tìm nguồn còn hiệu lực tại lúc khách hỏi (kể cả ca hoàn tiền, bảo mật mà bot không tự trả lời), viết nháp tối đa 350 ký tự theo chính sách `Brand_Policy`, ghi rõ nguồn và cảnh báo nếu nháp có con số lạ, quá dài, hoặc chưa đủ căn cứ. Nhân viên sửa tự do rồi bấm "Gửi cho khách", có thể tích "lưu thành kiến thức" để lần sau bot tự trả lời. Hệ thống ghi nhận nhân viên có sửa nháp hay không. Trên màn khách hàng, câu của nhân viên tự hiện (đánh dấu "Nhân viên LumaPlay trả lời"). Với bình luận nhận qua WebSocket, câu trả lời chỉ được ghi nhận trong hệ thống: đề không cho gửi gì lên kênh của BTC nên chưa đăng ngược lên mạng xã hội.
 

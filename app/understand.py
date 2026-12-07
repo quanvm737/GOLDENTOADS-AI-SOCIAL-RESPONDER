@@ -35,6 +35,23 @@ FILM_WORDS = (r"the loai|noi dung|ke ve|do tuoi|may tuoi|ngon ngu|nuoc nao|phat 
               r"(goi|free|cine|plus|premium)\b.*\bxem\b|\bxem\b.*\bgoi\b|goi nao")
 
 
+def _pending_clarification(q: Question) -> tuple[str, str] | None:
+    """Bot vừa hỏi làm rõ (phim hoặc tập) và khách đang trả lời. Trả (loại câu hỏi, câu hỏi gốc của khách) hoặc None."""
+    turns = [t.strip() for t in re.split(r"\s*\|\s*|\n", q.conversation_history or "") if t.strip()]
+    if not turns:
+        return None
+    last = turns[-1]
+    slot = next((k for k in ("film", "episode") if CLARIFICATIONS[k] in last), None)
+    if not slot:
+        return None
+    earlier = [re.sub(r"^(Khách|Bạn|User):\s*", "", t, flags=re.I) for t in turns[:-1] if re.match(r"(Khách|Bạn|User):", t, re.I)]
+    return slot, (earlier[-1] if earlier else "")
+
+
+def sound_issue(content: str) -> bool:
+    return bool(re.search(r"khong (co|nghe|phat ra) (duoc )?(tieng|am thanh)|mat (tieng|am thanh)", norm(content)))
+
+
 def asks_about_film(content: str) -> bool:
     """Câu hỏi mà bảng Films trả lời được."""
     return bool(re.search(FILM_WORDS, norm(content)))
@@ -64,6 +81,22 @@ def _rules(q: Question, kb: KnowledgeBase) -> Intent:
         film_id = kb.find_film(None, q.conversation_history or "")
 
     episode = _episode(text)
+    pending = _pending_clarification(q)
+    if pending and len(text.split()) <= 4:
+        slot, earlier = pending
+        earlier = norm(earlier)
+        bare = re.fullmatch(r"\s*(?:tap\s*)?(\d{1,3})(?:\s*(?:a|nhe|nha|nhi|thoi))?\s*", text)
+        if slot == "episode" and episode is None and bare:
+            episode = int(bare.group(1))
+            film_id = film_id or kb.find_film(None, q.conversation_history or "")
+            return Intent("schedule", topic or "release_schedule", film_id, episode)
+        if slot == "film" and film_id:
+            # Khách vừa nói tên phim: ghép với câu hỏi trước đó (vd "tập 4 khi nào chiếu")
+            episode = episode or _episode(earlier)
+            if re.search(r"dai bao (lau|nhieu)|thoi luong|bao nhieu phut", earlier):
+                return Intent("duration", topic, film_id)
+            if episode is not None or re.search(r"lich (phat|chieu)|khi nao chieu|chieu luc|tap moi|\btap\b", earlier):
+                return Intent("schedule", topic or "release_schedule", film_id, episode)
     refers_back = re.search(r"tap (do|nay|ay)\b", text)
     if episode is None and refers_back:
         episode = _episode(history)
@@ -178,6 +211,11 @@ def analyze(q: Question, kb: KnowledgeBase, llm=None) -> Intent:
     if fallback.kind == "search" and asks_about_film(q.content) and not fallback.film_id:
         fallback.clarify_slot = "film"
 
+    if fallback.kind == "search" and sound_issue(q.content):
+        fallback.topic = "technical_support"
+        fallback.clarify_slot = None
+        return _finish(fallback, q, kb)
+
     needs_ai = base.kind == "sensitive" or _followup(q) or fallback.clarify_slot or (
         base.kind == "search" and base.topic in {None, "general_question", "technical_issue", "technical_support"}
         and not (base.film_id and asks_about_film(q.content)))
@@ -225,7 +263,7 @@ def analyze(q: Question, kb: KnowledgeBase, llm=None) -> Intent:
         if episode is not None and (type(episode) is not int or episode < 1 or episode not in episode_evidence):
             raise ValueError("episode")
         # Current explicit film/tập remain authoritative over classifier output.
-        intent = Intent(kind, topic, current_film or fid, _episode(text) or episode,
+        intent = Intent(kind, topic, current_film or fid or base.film_id, _episode(text) or base.episode or episode,
                         reason="AI phân loại ý định", clarify_slot=missing,
                         llm_calls=1, trace="AI phân loại hợp lệ")
         if intent.topic == "legal":

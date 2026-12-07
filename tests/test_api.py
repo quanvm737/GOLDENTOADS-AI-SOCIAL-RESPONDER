@@ -157,6 +157,7 @@ def test_evaluation_page_lists_runs_and_reports(tmp_path):
                 break
             _time.sleep(0.1)
         assert st["state"] == "done" and st["summary"]["total"] > 0 and st["results"][0]["checks"]
+        assert set(st["metrics"]) == {"sources", "actions"} and set(st["metrics"]["actions"]["per_action"]) == {"auto_reply", "ask_clarify", "escalate", "ignore"}
         assert c.get("/stats").json()["total"] == 0                       # chạy đánh giá không lưu vào dashboard
 
 
@@ -173,3 +174,21 @@ def test_analyst_endpoint_answers_from_the_stored_data(tmp_path):
         assert c.post("/analyst/ask", json={"question": ""}).status_code == 422
     with client(tmp_path) as c:                                       # engine không có AI
         assert c.post("/analyst/ask", json={"question": "x"}).status_code == 503
+
+
+def test_evaluation_can_run_with_the_mock_model(tmp_path):
+    import time as _time
+    from pathlib import Path
+    from app.engine import Engine
+    from app.knowledge import KnowledgeBase
+    from app.llm import MockLLM
+    kb = KnowledgeBase.load(Path(__file__).parent.parent / "data" / "mock")
+    with TestClient(create_app(Engine(kb, MockLLM()), Store(tmp_path / "m.db"), ingest=False)) as c:
+        assert c.post("/evaluation/run", json={"testset": "testset.mock.json", "model": "mock", "compare": False}).json()["state"] == "running"
+        for _ in range(100):
+            st = c.get("/evaluation/status").json()
+            if st["state"] != "running":
+                break
+            _time.sleep(0.1)
+        assert st["state"] == "done" and st["meta"]["model"] == "mock" and st["summary"]["total"] > 0
+        assert c.post("/evaluation/run", json={"testset": "testset.mock.json", "model": "gpt-x"}).status_code == 422

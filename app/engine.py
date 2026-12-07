@@ -1,15 +1,29 @@
 import time
+import re
 
-from app.knowledge import KnowledgeBase, question_parts
+from app.knowledge import KnowledgeBase, norm
 from app.policy_audit import PolicyLLM, begin, capture_sources, check_policy_length, finish
 from app.llm import LLMError, get_llm
 from app.models import Answer, Question, Source
 from app.respond import check, draft, generate, numbers
-from app.understand import CLARIFICATIONS, analyze, asks_about_film
+from app.understand import CLARIFICATIONS, _pending_clarification, analyze, asks_about_film, sound_issue
 
 ESCALATE = "LumaPlay đã ghi nhận và chuyển câu hỏi của bạn đến nhân viên hỗ trợ."
 CLARIFY = "Bạn đang hỏi về phim nào ạ? Cho LumaPlay xin tên phim nhé."
+ASK_REFUND_DETAILS = ("Mình rất tiếc về chuyện này. Bạn cho LumaPlay biết đã mua gói nào và thanh toán vào ngày nào nhé "
+                      "(đừng gửi số thẻ hay mật khẩu). Nhân viên sẽ xem xét ngay khi có thông tin.")
+NO_INFO = "Hiện LumaPlay chưa có thông tin về nội dung này. Mình đã ghi nhận để bổ sung và nhân viên sẽ phản hồi nếu cần."
 MIN_CONFIDENCE = 0.5
+MONEY = re.compile(r"hoan (?:tien|phi)|tru (?:tien|phi)|bi tru|thanh toan (?:2|hai) lan|tra tien (?:2|hai) lan|tinh phi (?:2|hai) lan")
+NOT_MONEY = re.compile(r"ban quyen|phap ly|khoi kien|kien tung|de doa|lo du lieu|lo thong tin|mat tai khoan|bi hack|chiem tai khoan|doi mat khau")
+
+
+def _needs_payment_details(q: Question, topic: str | None) -> bool:
+    """Hoàn tiền hoặc trừ tiền sai: hỏi thêm một lần trước khi chuyển. Bảo mật và pháp lý thì chuyển ngay."""
+    text = norm(q.content)
+    if topic in ("security", "legal") or q.topic in ("security", "legal") or NOT_MONEY.search(text):
+        return False
+    return topic in ("refund", "payment") or q.topic in ("refund", "payment") or bool(MONEY.search(text))
 
 
 class Engine:
@@ -45,12 +59,35 @@ class Engine:
         return {"draft": text, "enough": data["enough"], "sources": used, "warnings": warnings,
                 "offered": [s.code for s in sources]}
 
+    @staticmethod
+    def _missing(q: Question, intent, out, reason: str, **kw) -> Answer:
+        """Thiếu nguồn: hỏi khách nói rõ hơn một lần; vẫn thiếu thì báo chưa có thông tin rồi mới chuyển nhân viên.
+        Lịch phát và thời lượng đã biết phim thì hỏi lại cũng không giúp được, nên chuyển luôn."""
+        history = q.conversation_history or ""
+        if intent.kind in ("schedule", "duration") or CLARIFICATIONS["intent"] in history or sum(history.count(p) for p in CLARIFICATIONS.values()) >= 2:
+            return out("escalate", reason, NO_INFO if CLARIFICATIONS["intent"] in history else ESCALATE, **kw)
+        return out("ask_clarify", reason + ": hỏi khách nói rõ hơn trước khi chuyển nhân viên", CLARIFICATIONS["intent"], **kw)
+
     def _decide(self, q: Question, log, audit) -> Answer:
         ai_calls = 0
         def out(action, reason, answer=None, **kw):
             kw["llm_calls"] = kw.get("llm_calls", 0) + ai_calls
             log("Quyết định", f"{action}: {reason}")
             return Answer(message_id=q.message_id, action=action, reason=reason, answer=answer, **kw)
+
+        if re.fullmatch(r"(?:vay |the )?(?:toi|minh|tao|to|em) (?:ten (?:la )?gi|la ai)(?: nhi| vay| ha| a)?[?.! ]*", norm(q.content).strip()):
+            # Only explicit customer introductions in this supplied conversation count.
+            for turn in reversed(re.split(r"[;|\n]", q.conversation_history or "")):
+                m = re.fullmatch(r"\s*(?:Khách|Bạn|User):\s*(?:tôi|mình|em|tao|tớ) tên(?: là)? ([^\d:;|.!?\n]{1,60})[.!? ]*", turn, re.I)
+                if m:
+                    name = m.group(1).strip()
+                    if len(name.split()) <= 5 and not re.search(r"\b(khong|chua|gi|biet|quen)\b", norm(name)):
+                        audit["conversation_evidence"] = {"excerpt": turn.strip(), "identity_verified": False}
+                        return out("auto_reply", "nhắc lại tên khách tự giới thiệu trong hội thoại, chưa xác minh danh tính",
+                                   f"Bạn đã giới thiệu tên là {name} trong cuộc trò chuyện này.")
+            audit["conversation_evidence"] = {"excerpt": None, "identity_verified": False}
+            return out("ask_clarify", "chưa có lời giới thiệu tên trong ngữ cảnh được cung cấp",
+                       "Mình chưa biết tên của bạn. Bạn muốn mình gọi bạn là gì?")
 
         intent = analyze(q, self.kb, self.llm)
         ai_calls = intent.llm_calls
@@ -60,6 +97,9 @@ class Engine:
             return out("ignore", intent.reason)
         if intent.kind == "sensitive":
             policy = self.kb.policy(intent.topic or "payment")
+            if _needs_payment_details(q, intent.topic) and ASK_REFUND_DETAILS not in (q.conversation_history or ""):
+                return out("ask_clarify", "yêu cầu hoàn tiền hoặc thanh toán: hỏi thông tin trước khi chuyển nhân viên", ASK_REFUND_DETAILS,
+                           sources=[policy.code] if policy else [])
             return out("escalate", intent.reason, ESCALATE, sources=[policy.code] if policy else [])
 
         if intent.clarify_slot:
@@ -69,6 +109,15 @@ class Engine:
             if prompt in history or asked >= 2:
                 return out("escalate", "đã hỏi làm rõ nhưng vẫn thiếu thông tin", ESCALATE)
             return out("ask_clarify", "cần làm rõ: " + intent.clarify_slot, prompt)
+
+        pending = _pending_clarification(q)
+        if pending and len(q.content.split()) <= 4:
+            # Khách chỉ trả lời ngắn ("2", tên phim): ghép với câu hỏi trước để AI thấy câu hỏi đầy đủ
+            slot, earlier = pending
+            if slot == "episode" and intent.episode and intent.film_id:
+                q = q.model_copy(update={"content": f"Tập {intent.episode} của {self.kb.title(intent.film_id)} khi nào chiếu?"})
+            elif slot == "film" and intent.film_id and earlier:
+                q = q.model_copy(update={"content": f"{earlier} ({self.kb.title(intent.film_id)})"})
 
         sources: list[Source]
         if intent.kind in ("schedule", "duration"):
@@ -83,49 +132,29 @@ class Engine:
                 sources = [info] if info else []
         else:
             sources = self.kb.search(q.content, intent.film_id, q.created_at, topic=intent.topic)
+            if sound_issue(q.content):
+                # Topic-free second pass keeps unlabelled admin guidance eligible.
+                # Rank exact symptoms first without changing confidence or time filters.
+                candidates = self.kb.search(q.content, intent.film_id, q.created_at, k=40)
+                exact = [source for source in candidates if sound_issue(source.text)]
+                if exact:
+                    sources = exact[:5]
+                    log("Tìm hướng dẫn theo hiện tượng", "ưu tiên nguồn mô tả đúng lỗi âm thanh")
             if intent.film_id and asks_about_film(q.content):
                 info = self.kb.film_info(intent.film_id)
                 sources = ([info] if info else []) + sources
-        if intent.kind in ("schedule", "duration"):
-            answer_parts = [(q.content, sources)]
-        else:
-            subquestions = question_parts(q.content)
-            if len(subquestions) == 1:
-                answer_parts = [(q.content, sources)]
-            else:
-                answer_parts = []
-                for subquestion in subquestions:
-                    part_sources = self.kb.search(
-                        subquestion, intent.film_id, q.created_at, topic=intent.topic
-                    )
-                    if intent.film_id and asks_about_film(subquestion):
-                        info = self.kb.film_info(intent.film_id)
-                        if info:
-                            part_sources = [info] + part_sources
-                    answer_parts.append((subquestion, part_sources))
-                sources = list({s.code: s for _, group in answer_parts for s in group}.values())
         log("Nguồn hợp lệ tại " + str(q.created_at),
             ", ".join(f"{s.code} ({s.score:.2f})" for s in sources) or "không có")
         if not sources:
-            return out("escalate", "không có nguồn còn hiệu lực tại thời điểm hỏi", ESCALATE)
+            return self._missing(q, intent, out, "không có nguồn còn hiệu lực tại thời điểm hỏi")
 
         audit["sources"] = capture_sources(sources)
         try:
-            data = generate(q, answer_parts, PolicyLLM(self.llm, audit))
+            data = generate(q, sources, PolicyLLM(self.llm, audit))
         except (LLMError, ValueError) as e:
             return out("escalate", f"AI lỗi: {e}", ESCALATE, llm_calls=1)
         if not data["sufficient"]:
-            return out("escalate", "nguồn không đủ để trả lời", ESCALATE,
-                       llm_calls=data.get("llm_calls", 0))
-        if data.get("checks"):
-            audit["generation_checked"] = True
-            audit["generation_problems"] = data["checks"]
-            return out("escalate", "trích đoạn không hợp lệ", ESCALATE,
-                       checks=data["checks"], llm_calls=data.get("llm_calls", 0))
-        if not data.get("answer") or not data.get("used"):
-            return out("escalate", "AI không trả về trích đoạn hợp lệ", ESCALATE,
-                       checks=["thiếu câu trả lời hoặc nguồn được chọn"],
-                       llm_calls=data.get("llm_calls", 0))
+            return self._missing(q, intent, out, "nguồn không đủ để trả lời", llm_calls=1)
         problems = check(data["answer"], data["used"], sources, intent.episode)
         problems.extend(check_policy_length(audit, data["answer"]))
         audit["generation_checked"] = True

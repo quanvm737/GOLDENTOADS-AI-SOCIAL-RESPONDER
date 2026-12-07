@@ -76,7 +76,7 @@ def test_promo_code_is_valid_only_inside_its_window(cases):
     early = next(c for c in promo if c["at"] < "2026-09-15")
     during = next(c for c in promo if "2026-09-15" <= c["at"] < "2026-10-01")
     late = next(c for c in promo if c["at"] >= "2026-10-01")
-    assert early["expect"]["action"] == "escalate"
+    assert early["expect"]["action"] == "ask_clarify"      # chưa có chương trình: hỏi khách trước khi chuyển
     assert during["expect"]["sources_include"] == ["KB7"] and late["expect"]["sources_include"] == ["KB8"]
 
 

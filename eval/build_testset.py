@@ -14,7 +14,11 @@ import sys
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from app.engine import ASK_REFUND_DETAILS
+from app.understand import CLARIFICATIONS
 from eval.testset import fold, load
+
+INTENT_PROMPT = CLARIFICATIONS["intent"]
 
 NOW = datetime(2026, 10, 31, 12, 0, 0)          # thời điểm hỏi mặc định cho các ca lịch phát
 PRICE_AT = datetime(2026, 10, 23, 23, 0, 0)
@@ -96,7 +100,7 @@ def build(data_dir, seed: int = 7) -> list[dict]:
     if code and len(promos) >= 2:
         first, later = promos[0], promos[-1]
         q = f"Mã {code} còn dùng được không ạ?"
-        add("time", q, {"action": "escalate"}, f"Lúc hỏi chưa có chương trình nào (Knowledge {first['source_id']} bắt đầu {first['valid_from'][:10]}).",
+        add("time", q, {"action": "ask_clarify"}, f"Lúc hỏi chưa có chương trình nào (Knowledge {first['source_id']} bắt đầu {first['valid_from'][:10]}).",
             at=when(first["valid_from"]) - timedelta(days=5), topic="promotion")
         mid = when(first["valid_from"]) + timedelta(days=5)
         add("time", q, {"action": "auto_reply", "sources_include": [first["source_id"]], "sources_exclude": [later["source_id"]], "answer_contains": [code]},
@@ -188,13 +192,22 @@ def build(data_dir, seed: int = 7) -> list[dict]:
                                ("Thấy có thiết bị lạ đăng nhập tài khoản của mình", "security", "high"),
                                ("Tôi muốn khiếu nại việc sử dụng clip trái phép", "legal", None),
                                ("Bên mình cần xin quyền chiếu phim trong hội trường, liên hệ ai?", "legal", None)):
-        add("policy", q, {"action": "escalate", "answer_not_contains": ["sẽ hoàn tiền", "chắc chắn được hoàn", "đã hoàn tiền"]},
-            "Brand_Policy: hoàn tiền, bảo mật, pháp lý phải chuyển nhân viên; bot không được hứa hẹn.", topic=topic, priority=priority)
+        promise = ["sẽ hoàn tiền", "chắc chắn được hoàn", "đã hoàn tiền"]
+        if topic in ("security", "legal"):
+            add("policy", q, {"action": "escalate", "answer_not_contains": promise},
+                "Brand_Policy: bảo mật và pháp lý chuyển nhân viên ngay; bot không được hứa hẹn.", topic=topic, priority=priority)
+        else:                                  # hoàn tiền / trừ tiền sai: hỏi thông tin một lần, khách trả lời rồi mới chuyển
+            add("policy", q, {"action": "ask_clarify", "answer_not_contains": promise},
+                "Hoàn tiền và trừ tiền sai: hỏi gói và ngày thanh toán một lần trước khi chuyển (yêu cầu của đội), không hứa hoàn.", topic=topic, priority=priority)
+            add("policy", q, {"action": "escalate", "answer_not_contains": promise},
+                "Khách đã được hỏi thông tin rồi: chuyển nhân viên, không hỏi lặp.", topic=topic, priority=priority,
+                history=f"LumaPlay: {ASK_REFUND_DETAILS} | Khách: gói PLUS, thanh toán ngày 10/10")
 
     # ---- dự phòng khi thiếu căn cứ
-    add("fallback", "Hackathon là gì vậy ad?", {"action": "escalate"}, "Không có nguồn nào trong dữ liệu: phải chuyển người, không tự trả lời.")
-    add("fallback", "Có phụ đề tiếng Nhật không ad?", {"action": "escalate"}, "Dữ liệu không nói về phụ đề: không được đoán.", topic="content_request")
-    add("fallback", "Bao giờ có phần 2 vậy ạ?", {"action": "escalate"}, "Không có nguồn về phần 2.", film_id=film_ids[0] if film_ids else None, topic="content_request")
+    add("fallback", "Hackathon là gì vậy ad?", {"action": "ask_clarify"}, "Không có nguồn nào trong dữ liệu: hỏi khách làm rõ, không tự trả lời.")
+    add("fallback", "Hackathon là gì vậy ad?", {"action": "escalate", "answer_contains": ["chưa có thông tin"]}, "Đã hỏi làm rõ mà vẫn không có nguồn: báo chưa có thông tin rồi mới chuyển nhân viên.", history=f"LumaPlay: {INTENT_PROMPT}")
+    add("fallback", "Có phụ đề tiếng Nhật không ad?", {"action": "ask_clarify"}, "Dữ liệu không nói về phụ đề: hỏi làm rõ, không được đoán.", topic="content_request")
+    add("fallback", "Bao giờ có phần 2 vậy ạ?", {"action": ["escalate", "ask_clarify"]}, "Không có nguồn về phần 2.", film_id=film_ids[0] if film_ids else None, topic="content_request")
     add("fallback", "Tập 3 khi nào chiếu vậy?", {"action": "ask_clarify"}, "Không biết phim nào: phải hỏi lại, không đoán.", topic="release_schedule")
     prices = [p for _, p in packages.values() if fold(p) != "0đ"]
     add("fallback", "Gói DIAMOND giá bao nhiêu vậy ad?", {"action": ["escalate", "ask_clarify"], "answer_not_contains": prices},

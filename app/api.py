@@ -17,6 +17,7 @@ from app.analyst import Analyst
 from app.insights import summarize
 from app.validate import validate
 from eval.baseline import BaselineEngine
+from eval.metrics import compute as compute_metrics
 from eval.harness import EngineRunner, compare as compare_runs, run as run_eval
 from eval.testset import load as load_testset
 from app.models import Answer, Question
@@ -62,6 +63,7 @@ class EvalRun(BaseModel):
     testset: str
     group: str | None = None
     compare: bool = True
+    model: Literal["current", "mock"] = "current"      # current: cấu hình đang chạy (DeepSeek nếu LLM_MODE=real); mock: AI giả lập, không gọi mạng
 
 
 class Ask(BaseModel):
@@ -266,15 +268,21 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
             out.append({"name": p.name, "cases": len(cases), "groups": groups})
         return out
 
-    def _evaluate(path, group, compare_baseline):
+    def _evaluate(path, group, compare_baseline, model="current"):
         try:
             cases = [c for c in load_testset(path) if not group or c.get("group") == group]
-            runs = {"Hệ thống đầy đủ": run_eval(cases, EngineRunner(engine, "api"), workers=4, meta={"testset": path.name})}
             kb = getattr(engine, "kb", None)
+            target = engine
+            if model == "mock" and kb:
+                from app.engine import Engine
+                from app.llm import MockLLM
+                target = Engine(kb, MockLLM())
+            label = "mock" if model == "mock" else ("real" if type(getattr(engine, "llm", None)).__name__ != "MockLLM" else "mock")
+            runs = {"Hệ thống đầy đủ": run_eval(cases, EngineRunner(target, "api"), workers=4, meta={"testset": path.name, "model": label})}
             if compare_baseline and kb:
                 runs["Baseline (chỉ tìm kiếm từ khóa)"] = run_eval(cases, EngineRunner(BaselineEngine(kb), "baseline"), workers=4)
             main = runs["Hệ thống đầy đủ"]
-            job.update(state="done", summary=main["summary"], meta=main["meta"], results=main["results"],
+            job.update(state="done", summary=main["summary"], meta=main["meta"], results=main["results"], metrics=compute_metrics(main["results"]),
                        comparison=compare_runs(runs) if len(runs) > 1 else None, finished_at=datetime.now().isoformat(timespec="seconds"))
         except Exception as e:
             log.exception("lỗi chạy đánh giá")
@@ -292,7 +300,7 @@ def create_app(engine, store, ingest: bool, ws_url: str = WS_URL, workers: int =
             raise HTTPException(409, "Đang có một lượt đánh giá chạy")
         job.clear()
         job.update(state="running", started_at=datetime.now().isoformat(timespec="seconds"), testset=path.name, total=len(cases))
-        threading.Thread(target=_evaluate, args=(path, body.group, body.compare), daemon=True).start()
+        threading.Thread(target=_evaluate, args=(path, body.group, body.compare, body.model), daemon=True).start()
         return {"state": "running"}
 
     @app.get("/evaluation/status")

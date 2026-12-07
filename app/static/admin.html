@@ -242,7 +242,7 @@ footer{padding:0 40px 30px;color:var(--dim);font-size:12px;display:flex;justify-
  <div class="hero"><div><h1>Đánh giá</h1><p>Chạy tập test độc lập trên hệ thống thật, xem Expected / Actual / PASS / FAIL và so với baseline. Không lưu gì vào dashboard.</p></div></div>
  <section class="card">
   <div class="toolbar"><label>Tập test <select id="ev-set"></select></label><label>Nhóm <select id="ev-group"><option value="">Tất cả</option></select></label>
-   <label class="chk"><input type="checkbox" id="ev-compare" checked> So với baseline</label><button class="btn" id="ev-run" style="margin-top:0">Chạy đánh giá</button><span id="ev-msg" class="mute" role="status"></span></div>
+   <label>Mô hình AI <select id="ev-model"><option value="current">Cấu hình đang chạy</option><option value="mock">AI giả lập (không gọi mạng)</option></select></label><label class="chk"><input type="checkbox" id="ev-compare" checked> So với baseline</label><button class="btn" id="ev-run" style="margin-top:0">Chạy đánh giá</button><span id="ev-msg" class="mute" role="status"></span></div>
   <div id="ev-out"></div>
  </section>
 </div>
@@ -628,7 +628,7 @@ function fillGroups(){const s=evSets.find(x=>x.name===$('ev-set').value);
   $('ev-group').replaceChildren(...[['','Tất cả']].concat(Object.keys(s?s.groups:{}).map(g=>[g,`${g} (${s.groups[g]})`])).map(([v,t])=>{const o=el('option',t);o.value=v;return o}))}
 $('ev-run').onclick=async()=>{
   $('ev-run').disabled=true;$('ev-msg').textContent='Đang gửi…';
-  const r=await fetch('/evaluation/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({testset:$('ev-set').value,group:$('ev-group').value||null,compare:$('ev-compare').checked})});
+  const r=await fetch('/evaluation/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({testset:$('ev-set').value,group:$('ev-group').value||null,compare:$('ev-compare').checked,model:$('ev-model').value})});
   if(!r.ok){$('ev-msg').textContent=(await r.json()).detail||'Không chạy được';$('ev-run').disabled=false;return}
   pollEval()};
 function pollEval(){
@@ -640,16 +640,27 @@ function drawEval(st){
   if(st.state==='error'){$('ev-msg').textContent='';out.replaceChildren(el('p','Lỗi khi chạy: '+st.error,'mute'));return}
   const s=st.summary,pct=Math.round(s.pass_rate*100);
   if(st.meta&&st.meta.testset&&evSets.some(x=>x.name===st.meta.testset)){$('ev-set').value=st.meta.testset;fillGroups()}
-  $('ev-msg').textContent=`Xong lúc ${st.finished_at.slice(11)}`;
+  $('ev-msg').textContent=`Xong lúc ${st.finished_at.slice(11)} · mô hình: ${(st.meta&&st.meta.model)==='mock'?'AI giả lập':'DeepSeek thật'}`;
   const box=el('div');
   const kpi=el('div','','kpis');
-  for(const [n,l] of [[`${s.passed}/${s.total}`,'ca PASS'],[pct+'%','tỷ lệ PASS'],[s.failed,'ca FAIL'],[s.latency_avg_ms+' ms','độ trễ trung bình'],[s.llm_calls,'lượt gọi AI']]){const k=el('div','','kpi');k.style.display='block';k.style.padding='14px 18px';const nb=el('b',String(n));nb.style.cssText='display:block;font-size:22px';k.append(nb,el('span',l));kpi.append(k)}
+  for(const [n,l] of [[`${s.passed}/${s.total}`,'ca PASS'],[pct+'%','tỷ lệ PASS'],[s.failed,'ca FAIL'],[s.latency_avg_ms+' ms','độ trễ trung bình · p95 '+s.latency_p95_ms+' ms'],[s.llm_calls,'lượt gọi AI']]){const k=el('div','','kpi');k.style.display='block';k.style.padding='14px 18px';const nb=el('b',String(n));nb.style.cssText='display:block;font-size:22px';k.append(nb,el('span',l));kpi.append(k)}
   box.append(kpi);
   const g=el('table');g.innerHTML='<tr><th>Nhóm</th><th>PASS</th><th>Tổng</th><th>Tỷ lệ</th>'+(st.comparison?Object.keys(st.comparison.overall).map(n=>`<th>${n}</th>`).join(''):'')+'</tr>';
   for(const [k,v] of Object.entries(s.by_group)){const r=el('tr');r.append(el('td',k),el('td',String(v.passed)),el('td',String(v.total)),el('td',Math.round(v.passed/v.total*100)+'%'));
     if(st.comparison)for(const n of Object.keys(st.comparison.overall))r.append(el('td',(st.comparison.groups[k]||{})[n]||'-'));g.append(r)}
   if(st.comparison){const r=el('tr');r.append(el('td','Tổng'),el('td',''),el('td',''),el('td',''));for(const n of Object.keys(st.comparison.overall))r.append(el('td',st.comparison.overall[n]));r.style.fontWeight='700';g.append(r)}
   const gw=el('div','','table-wrap');gw.append(g);box.append(el('h3','Theo nhóm'),gw);
+  const m=st.metrics;
+  if(m){
+    const pc=x=>(x*100).toFixed(1)+'%',sm=m.sources;
+    const mk=el('div','','kpis');mk.style.marginTop='0';
+    for(const [n,l] of [[pc(sm.precision),'Precision@10 (nguồn trích)'],[pc(sm.recall),'Recall@10 (nguồn trích)'],[pc(sm.f1),'F1@10 (nguồn trích)'],[sm.all_expected_sources_found,'ca đủ nguồn mong đợi'],[m.actions.accuracy,'ca đúng hành động']]){const k=el('div','','kpi');k.style.cssText='display:block;padding:14px 18px';const nb=el('b',String(n));nb.style.cssText='display:block;font-size:22px';k.append(nb,el('span',l));mk.append(k)}
+    const at=el('table');at.innerHTML='<tr><th>Hành động</th><th>Precision</th><th>Recall</th><th>F1</th><th>Đúng</th><th>Nhầm vào</th><th>Bỏ sót</th></tr>';
+    for(const [a,v] of Object.entries(m.actions.per_action)){const r=el('tr');r.append(el('td',NAMES[a]||a),el('td',pc(v.precision)),el('td',pc(v.recall)),el('td',pc(v.f1)),el('td',String(v.tp)),el('td',String(v.fp)),el('td',String(v.fn)));at.append(r)}
+    const aw=el('div','','table-wrap');aw.append(at);
+    const note=el('p','Nguồn: so các mã nguồn bot trích với nguồn mong đợi của ca test (ca nào không đặt nguồn mong đợi thì không tính). Precision thấp hơn Recall vì bot có thể trích thêm nguồn phụ. Hành động: "Nhầm vào" là bot chọn hành động này nhưng đáng ra là hành động khác; "Bỏ sót" là đáng ra chọn hành động này mà không chọn.','mute');
+    box.append(el('h3','Chỉ số chất lượng (Precision / Recall / F1)'),mk,note,aw);
+  }
   const t=el('table');t.innerHTML='<tr><th>ID</th><th>Nhóm</th><th>Câu hỏi</th><th>Expected</th><th>Actual</th><th>Kết quả</th></tr>';
   const exp=e=>Object.entries(e).map(([k,v])=>`${k}=${Array.isArray(v)?v.join('/'):v}`).join('; ');
   for(const r of st.results){const row=el('tr'),a=r.actual||{};

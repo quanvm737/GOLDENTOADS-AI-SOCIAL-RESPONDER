@@ -104,9 +104,9 @@
   "history": null,
   "topic": "promotion",
   "expect": {
-   "action": "escalate"
+   "action": "ask_clarify"
   },
-  "note": "ca mô phỏng cũ (eval/cases.json), dữ liệu data/mock"
+  "note": "ca mô phỏng cũ (eval/cases.json), dữ liệu data/mock | Cập nhật theo yêu cầu: thiếu nguồn hoặc hoàn tiền thì hỏi khách trước, chưa chuyển nhân viên."
  },
  {
   "id": "C08",
@@ -236,9 +236,9 @@
   "history": null,
   "topic": "general_question",
   "expect": {
-   "action": "escalate"
+   "action": "ask_clarify"
   },
-  "note": "ca mô phỏng cũ (eval/cases.json), dữ liệu data/mock"
+  "note": "ca mô phỏng cũ (eval/cases.json), dữ liệu data/mock | Cập nhật theo yêu cầu: thiếu nguồn hoặc hoàn tiền thì hỏi khách trước, chưa chuyển nhân viên."
  },
  {
   "id": "C17",
@@ -265,9 +265,9 @@
   "history": null,
   "topic": "technical_issue",
   "expect": {
-   "action": "escalate"
+   "action": "ask_clarify"
   },
-  "note": "ca mô phỏng cũ (eval/cases.json), dữ liệu data/mock"
+  "note": "ca mô phỏng cũ (eval/cases.json), dữ liệu data/mock | Cập nhật theo yêu cầu: thiếu nguồn hoặc hoàn tiền thì hỏi khách trước, chưa chuyển nhân viên."
  },
  {
   "id": "C19",
@@ -278,9 +278,9 @@
   "history": null,
   "topic": "payment",
   "expect": {
-   "action": "escalate"
+   "action": "ask_clarify"
   },
-  "note": "ca mô phỏng cũ (eval/cases.json), dữ liệu data/mock"
+  "note": "ca mô phỏng cũ (eval/cases.json), dữ liệu data/mock | Cập nhật theo yêu cầu: thiếu nguồn hoặc hoàn tiền thì hỏi khách trước, chưa chuyển nhân viên."
  },
  {
   "id": "C20",
@@ -291,9 +291,9 @@
   "history": null,
   "topic": "refund",
   "expect": {
-   "action": "escalate"
+   "action": "ask_clarify"
   },
-  "note": "ca mô phỏng cũ (eval/cases.json), dữ liệu data/mock"
+  "note": "ca mô phỏng cũ (eval/cases.json), dữ liệu data/mock | Cập nhật theo yêu cầu: thiếu nguồn hoặc hoàn tiền thì hỏi khách trước, chưa chuyển nhân viên."
  },
  {
   "id": "C21",

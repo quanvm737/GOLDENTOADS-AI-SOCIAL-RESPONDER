@@ -134,11 +134,11 @@ Câu hỏi được bỏ dấu, nên gõ không dấu vẫn tìm được. Đi�
 Dùng các trường BTC đã phân tích sẵn (`topic`, `sentiment`, `priority`, `spam`) cùng một số luật:
 
 1. **Bỏ qua** (`ignore`): spam, chỉ có emoji, lời khen hoặc cảm ơn, tiết lộ nội dung phim, chuyện ngoài lề, góp ý không phải câu hỏi.
-2. **Chuyển người ngay** (`escalate`): yêu cầu cá nhân hoặc pháp lý: hoàn tiền cho giao dịch của họ, báo bị trừ tiền, mất hoặc bị đổi mật khẩu tài khoản, khiếu nại bản quyền. Các ca này không gọi AI. Câu hỏi nhạy cảm hoặc ưu tiên cao nhưng chỉ hỏi chính sách chung (ví dụ "gói CINE giá bao nhiêu") được xét tiếp.
+2. **Chuyển người ngay** (`escalate`): bảo mật (mất, bị hack, bị đổi mật khẩu tài khoản) và pháp lý (bản quyền, khiếu nại). Các ca này không gọi AI. **Hoàn tiền và trừ tiền sai** thì bot hỏi một lần "gói nào, thanh toán ngày nào" (không xin số thẻ, mật khẩu, không hứa hoàn), khách trả lời rồi mới chuyển nhân viên. Câu hỏi nhạy cảm hoặc ưu tiên cao nhưng chỉ hỏi chính sách chung (ví dụ "gói CINE giá bao nhiêu") được xét tiếp.
 3. **Xác định phim và tập:** tên phim viết trong câu được ưu tiên hơn `film_id` của bài đăng; "tập đó/này/ấy" lấy số tập từ lịch sử hội thoại. Với ca còn mơ hồ (câu nối tiếp, nhạy cảm chưa rõ là cá nhân hay chính sách chung), **AI phân loại ý định** theo lược đồ JSON chặt; AI không được bịa phim hay tập ngoài ứng viên đã nhận diện, lỗi hoặc JSON sai thì dùng luật dự phòng.
 4. **Chọn nguồn** theo loại câu hỏi: lịch phát, thời lượng, hoặc tìm trong `Knowledge`, `QA`, `Films`.
 5. Thiếu thông tin (phim, tập, gói, mã ưu đãi, lỗi xem phim, ý định): **hỏi lại** (`ask_clarify`) bằng câu mẫu cố định, không lặp lại cùng câu; hỏi tối đa 2 lần trong hội thoại mà vẫn thiếu thì chuyển người.
-6. Không có nguồn còn hiệu lực: **chuyển người**.
+6. Không có nguồn còn hiệu lực: **hỏi khách nói rõ hơn một lần** (`ask_clarify`); đã hỏi mà vẫn không có nguồn thì báo "LumaPlay chưa có thông tin" và chuyển người để bổ sung. Riêng lịch phát và thời lượng đã biết phim thì chuyển luôn, vì hỏi lại không giúp được.
 7. **AI viết câu trả lời** chỉ từ các dòng nguồn, trả JSON `{sufficient, answer, used}`.
 8. **Kiểm tra bằng mã** (không dùng AI): có trích nguồn; mã trích phải nằm trong danh sách đã cấp; mọi con số trong câu trả lời phải có trong nguồn đã trích (hoặc là số tập đang hỏi); không chứa đường link.
 9. **Độ tin cậy** là điểm khớp cao nhất của các nguồn đã trích. Dưới 0,5 thì chuyển người.
@@ -382,24 +382,4 @@ Admin hỏi bằng lời, ví dụ "Phim nào được hỏi nhiều nhất?", "
 
 API: `POST /analyst/ask` với `{"question": "..."}`. Cần `LLM_MODE=real`.
 
-## Bộ bench (Module 03)
-
-Bộ bench dùng Evidently để chạy kiểm tra chất lượng CSV và chấm truy xuất `Precision@10`, `Recall@10`, `F1@10`; pytest chạy các kiểm thử hệ thống theo nhóm. Cài phụ thuộc trong môi trường Python 3.12:
-
-```powershell
-.venv\Scripts\python -m pip install -r requirements.txt
-.venv\Scripts\python -m pytest
-.venv\Scripts\python -m bench.run_bench --save-baseline
-.venv\Scripts\python -m bench.run_bench
-```
-
-Chế độ mặc định `mock` không gọi mạng. Dùng `--testset retrieval` để chọn bộ truy xuất và `--llm-mode real` khi muốn đánh giá với LLM thật. `bench/baseline.json` lưu ba chỉ số ranking; `--save-baseline` tạo baseline đầu tiên hoặc ghi lại baseline hiện tại. Kết quả JSON có kiểm tra dữ liệu, chỉ số Evidently, baseline/delta, từng pytest cùng độ trễ p50/p95; file mới nhất nằm ở `bench/results/latest.json` và các lượt được lưu theo timestamp.
-
-API quản trị cung cấp `POST /bench/run` (JSON `{ "testset": "retrieval", "llm_mode": "mock" }`) và `GET /bench/latest`. Dashboard đánh giá ở `/admin/evaluation` hiển thị trạng thái data checks, kết quả kiểm thử và chênh lệch so với baseline.
-
-Đợt bổ sung Module 03 đo thêm `Precision@5` và `Recall@5`; kết quả cũng hiển thị trần lý thuyết `Precision@10` theo từng tập để đối chiếu với số nguồn liên quan đã gán trong testset.
-Baseline được lưu lại theo phiên bản hiện tại của testset và chứa đủ `Precision@5`, `Recall@5`, `Precision@10`, `Recall@10`, `F1@10`.
-
-### Chọn bộ dữ liệu cho bench
-
-Chạy bench với `--data-dir data/mock` hoặc `--data-dir data/real`; bộ test truy xuất mặc định lần lượt là `retrieval` và `retrieval_real`. Baseline nằm riêng tại `bench/baselines/mock.json` và `bench/baselines/real.json`, kết quả mới nhất tại `bench/results/mock/latest.json` và `bench/results/real/latest.json`; baseline chỉ được ghi/cập nhật khi truyền `--save-baseline`. API nhận `data: "mock"|"real"` ở `POST /bench/run` và tham số `data` ở `GET /bench/latest`; trang `/admin/evaluation` có bộ chọn dữ liệu và hiển thị bộ đang chạy.
+**Chỉ số Precision / Recall / F1:** `python -m eval.metrics reports/<báo cáo>.json` (và hiện trên trang Đánh giá sau mỗi lần chạy). Tính hai nhóm: (1) **nguồn**: mã nguồn bot trích so với `sources_include` của ca test; (2) **hành động**: Precision, Recall, F1 từng loại (tự trả lời, hỏi lại, chuyển người, bỏ qua). Trên trang Đánh giá hai chỉ số nguồn gọi là **Precision@10 và Recall@10**: danh sách xét là các nguồn bot trích (tối đa 10, thực tế thường 1 đến 3), không phải 10 kết quả tìm kiếm đầu của bộ tìm kiếm (bản đó nằm ở `bench/`). Trang cũng chọn được **mô hình AI**: cấu hình đang chạy (DeepSeek thật) hoặc AI giả lập, để so hai cấu hình trên cùng tập test.

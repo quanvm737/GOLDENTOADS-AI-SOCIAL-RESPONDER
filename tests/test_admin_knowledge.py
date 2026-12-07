@@ -78,14 +78,14 @@ def ask(c, text):
 
 
 def test_admin_answer_changes_the_next_reply(client):
-    assert ask(client, "Có tặng thẻ quà sinh nhật không ad?")["action"] == "escalate"
+    assert ask(client, "Có tặng thẻ quà sinh nhật không ad?")["action"] == "ask_clarify"      # chưa có nguồn: hỏi làm rõ trước khi chuyển người
     r = client.post("/knowledge/admin", json={"title": "Có tặng thẻ quà sinh nhật không",
                                               "content": "Có, thẻ quà sinh nhật được tặng vào ngày sinh."})
     assert r.status_code == 200 and r.json()["code"] == "ADM-001"
     a = ask(client, "Có tặng thẻ quà sinh nhật không ad?")
     assert a["action"] == "auto_reply" and a["sources"] == ["ADM-001"]
     assert client.delete("/knowledge/admin/ADM-001").status_code == 200
-    assert ask(client, "Có tặng thẻ quà sinh nhật không ad?")["action"] == "escalate"
+    assert ask(client, "Có tặng thẻ quà sinh nhật không ad?")["action"] == "ask_clarify"
 
 
 @pytest.mark.parametrize("body", [

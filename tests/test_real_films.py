@@ -47,5 +47,5 @@ def test_missing_runtime_is_not_invented(engine):
 
 
 def test_missing_tables_escalate(engine):
-    assert ask(engine, "Gói CINE giá bao nhiêu?", None, topic="pricing").action == "escalate"
+    assert ask(engine, "Gói CINE giá bao nhiêu?", None, topic="pricing").action == "ask_clarify"      # thiếu nguồn: hỏi làm rõ rồi mới chuyển
     assert ask(engine, "Lịch phát tập 3 khi nào?", "FILM001", topic="release_schedule").action == "escalate"

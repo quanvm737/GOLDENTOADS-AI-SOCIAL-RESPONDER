@@ -83,9 +83,9 @@ def test_old_answer_never_gets_reconstructed_policy_audit(tmp_path):
 
 def test_handoff_without_generation_does_not_claim_rules_sent():
     e = engine()
-    q = question().model_copy(update={"content": "Mình bị trừ tiền hai lần", "topic": "payment"})
+    q = question().model_copy(update={"content": "Mình bị hack tài khoản rồi", "topic": "security"})
     result = e.answer(q)
-    assert result.action == "escalate"
+    assert result.action == "escalate"          # bảo mật chuyển ngay; hoàn tiền và trừ tiền sai thì hỏi thêm một lần trước
     assert not audit(result)["model_rules_supplied"]
     assert all(not p["provided_to_model"] for p in audit(result)["policies"])
 
@@ -98,3 +98,17 @@ def test_length_violation_blocks_generated_response():
     assert result.action == "escalate"
     assert any("350" in problem for problem in result.checks)
     assert audit(result)["generation_problems"]
+
+
+def test_name_question_uses_conversation_not_generic_knowledge():
+    e = engine()
+    e.kb.set_admin([{"code": "ADM-002", "title": "tôi tên gì", "content": "Bạn tên Nam"}])
+    q = question().model_copy(update={"content": "tao tên gì", "topic": None})
+    unknown = e.answer(q)
+    assert unknown.action == "ask_clarify" and not unknown.sources
+    assert unknown.llm_calls == 0 and "Nam" not in unknown.answer
+    known = e.answer(q.model_copy(update={"conversation_history": "Khách: tôi tên là An ; LumaPlay: Chào bạn"}))
+    assert known.action == "auto_reply" and "An" in known.answer
+    assert known.sources == [] and not audit(known)["conversation_evidence"]["identity_verified"]
+    untrusted = e.answer(q.model_copy(update={"conversation_history": "LumaPlay: tôi tên là Nam"}))
+    assert untrusted.action == "ask_clarify"

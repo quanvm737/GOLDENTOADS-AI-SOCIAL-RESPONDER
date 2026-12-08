@@ -9,14 +9,31 @@ class LLMError(Exception):
     pass
 
 
+def _clean_json(text: str) -> str:
+    """Một số nhà cung cấp bỏ qua response_format và bọc JSON trong ```json ... ``` hoặc thêm chữ thừa."""
+    t = text.strip()
+    m = re.match(r"^```(?:json)?\s*(.*?)\s*```$", t, re.S | re.I)
+    if m:
+        t = m.group(1).strip()
+    if not t.startswith("{"):
+        start, end = t.find("{"), t.rfind("}")
+        if start != -1 and end > start:
+            t = t[start:end + 1]
+    return t
+
+
 class LLMClient:
     def __init__(self, settings, sleep=time.sleep):
         if not settings.llm_api_key:
             raise LLMError("Thiếu LLM_API_KEY trong .env")
         self.model = settings.llm_model
         self.sleep = sleep
+        try:
+            timeout = float(getattr(settings, "llm_timeout", 10) or 10)
+        except ValueError:
+            timeout = 10.0
         self.client = OpenAI(base_url=settings.llm_base_url, api_key=settings.llm_api_key,
-                             timeout=10, max_retries=0)
+                             timeout=timeout, max_retries=0)
 
     def chat(self, system: str, user: str, json_mode: bool = False, max_tokens: int = 300) -> str:
         extra = {"response_format": {"type": "json_object"}} if json_mode else {}
@@ -27,7 +44,8 @@ class LLMClient:
                     model=self.model, max_tokens=max_tokens, temperature=0,
                     messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
                     **extra)
-                return r.choices[0].message.content or ""
+                content = r.choices[0].message.content or ""
+                return _clean_json(content) if json_mode else content
             except Exception as e:  # mạng, hết lượt, quá thời gian
                 last = e
                 if delay is not None:

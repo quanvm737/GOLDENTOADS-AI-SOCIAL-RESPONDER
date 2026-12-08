@@ -9,8 +9,8 @@ Thiếu bằng chứng thì hỏi lại hoặc chuyển nhân viên, không đo�
 ![Python](https://img.shields.io/badge/Python-3.12%20%7C%203.14-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
-![DeepSeek](https://img.shields.io/badge/LLM-DeepSeek-4D6BFE)
-![Tests](https://img.shields.io/badge/tests-164%20passing-brightgreen)
+![LLM](https://img.shields.io/badge/LLM-DeepSeek%20%7C%20OpenAI%20%7C%20Gemini%20%7C%20Claude%20%7C%20Ollama-4D6BFE)
+![Tests](https://img.shields.io/badge/tests-179%20passing-brightgreen)
 
 SEAL Hackathon · Bảng 2 **"Social Responder"** · Đội **goldentoads** 🐸
 
@@ -30,7 +30,8 @@ SEAL Hackathon · Bảng 2 **"Social Responder"** · Đội **goldentoads** 🐸
 | 💬 **Hiểu hội thoại** | Đọc `conversation_history` để hiểu "tập đó"; chưa rõ phim thì hỏi lại. |
 | 🧑‍💼 **Biết lúc cần người** | Hoàn tiền, bảo mật, pháp lý → chuyển nhân viên, có hộp việc và nháp AI. |
 | 📊 **Dashboard đầy đủ** | Tổng quan, báo cáo, hộp hỗ trợ, quản lý kiến thức, đánh giá, Hỏi AI về dữ liệu. |
-| ✅ **Kiểm thử nghiêm túc** | 164 test tự động, tập test 62 ca sinh từ dữ liệu BTC, so baseline, P/R/F1, CI mỗi lần push. |
+| 🔌 **Đổi LLM dễ dàng** | Có sẵn file cấu hình cho DeepSeek, OpenAI, Gemini, Claude, Groq, OpenRouter, Mistral, Qwen, Ollama: chép một file thành `.env`, dán key là chạy. |
+| ✅ **Kiểm thử nghiêm túc** | 179 test tự động, tập test 62 ca sinh từ dữ liệu BTC, so baseline, P/R/F1, CI mỗi lần push. |
 
 ## 🚀 Chạy nhanh
 
@@ -47,7 +48,7 @@ copy .env.example .env
 | 🛠️ Quản trị | http://localhost:8000/admin |
 | 📘 Tài liệu API | http://localhost:8000/docs |
 
-Với `.env` mẫu, app chạy bằng dữ liệu tự soạn trong `data/mock/` và AI giả lập, **không cần key**. Chi tiết ở [mục 3](#3-cài-đặt-và-chạy).
+Với `.env` mẫu, app chạy bằng dữ liệu tự soạn trong `data/mock/` và AI giả lập, **không cần key**. Muốn dùng AI thật, xem [Chọn nhà cung cấp LLM](#chọn-nhà-cung-cấp-llm).
 
 ---
 
@@ -102,7 +103,7 @@ flowchart LR
     USER[Người thử] --> UI[Dashboard / POST /ask]
     UI --> ENG
     CSV[(CSV tra cứu<br/>nạp vào bộ nhớ)] --> ENG
-    ENG <--> LLM[DeepSeek<br/>viết câu trả lời]
+    ENG <--> LLM[LLM: DeepSeek, OpenAI,<br/>Gemini, Claude...<br/>viết câu trả lời]
     ENG --> DB2[(SQLite<br/>lưu câu trả lời)]
     DB2 --> OUT[GET /answers, /stats<br/>Dashboard]
 ```
@@ -130,14 +131,75 @@ copy .env.example .env
 
 rồi sửa `.env` (`DATA_DIR=data/real`, `LLM_MODE=real`, điền `LLM_API_KEY`) và khởi động lại app.
 
+### Chọn nhà cung cấp LLM
+
+App gọi AI qua chuẩn **OpenAI Chat Completions**, nên dùng được với mọi nhà cung cấp có cổng tương thích OpenAI. Thư mục [`env-templates/`](env-templates/) có sẵn một file `.env` hoàn chỉnh cho từng nhà cung cấp:
+
+| File | Nhà cung cấp | Model mặc định | Lấy key |
+|---|---|---|---|
+| [`deepseek.env`](env-templates/deepseek.env) | DeepSeek *(đội đã kiểm thử)* | `deepseek-chat` | [platform.deepseek.com](https://platform.deepseek.com/api_keys) |
+| [`openai.env`](env-templates/openai.env) | OpenAI | `gpt-4.1-mini` | [platform.openai.com](https://platform.openai.com/api-keys) |
+| [`gemini.env`](env-templates/gemini.env) | Google Gemini | `gemini-2.5-flash-lite` | [aistudio.google.com](https://aistudio.google.com/apikey) |
+| [`anthropic.env`](env-templates/anthropic.env) | Anthropic Claude | `claude-haiku-5-5` | [console.anthropic.com](https://console.anthropic.com/settings/keys) |
+| [`groq.env`](env-templates/groq.env) | Groq (Llama) | `llama-3.3-70b-versatile` | [console.groq.com](https://console.groq.com/keys) |
+| [`openrouter.env`](env-templates/openrouter.env) | OpenRouter (nhiều model, một key) | `openai/gpt-4.1-mini` | [openrouter.ai](https://openrouter.ai/keys) |
+| [`mistral.env`](env-templates/mistral.env) | Mistral AI | `mistral-small-latest` | [console.mistral.ai](https://console.mistral.ai/api-keys) |
+| [`qwen.env`](env-templates/qwen.env) | Alibaba Qwen (DashScope quốc tế) | `qwen-plus` | [Alibaba Cloud Model Studio](https://bailian.console.alibabacloud.com/?apiKey=1) |
+| [`ollama.env`](env-templates/ollama.env) | Ollama (chạy trên máy, miễn phí) | `qwen2.5:7b` | Không cần key |
+
+**Ba bước để đổi LLM:**
+
+**1. Chép file của nhà cung cấp bạn muốn thành `.env`** ở thư mục gốc dự án (ghi đè `.env` cũ nếu có):
+
+```powershell
+# Windows (PowerShell / CMD)
+copy env-templates\openai.env .env
+```
+
+```bash
+# Linux / macOS
+cp env-templates/openai.env .env
+```
+
+**2. Mở `.env` và dán key** vào dòng `LLM_API_KEY=`:
+
+```ini
+LLM_MODE=real
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_API_KEY=sk-...dán-key-của-bạn-vào-đây...
+LLM_MODEL=gpt-4.1-mini
+```
+
+Muốn dùng model khác của cùng nhà cung cấp, chỉ cần đổi `LLM_MODEL` (ví dụ `claude-sonnet-5-5`, `gpt-4o-mini`, `deepseek/deepseek-chat` trên OpenRouter).
+
+**3. Khởi động lại app.** `.env` chỉ được đọc lúc khởi động.
+
+```powershell
+.venv\Scripts\python -m uvicorn app.api:app --port 8000
+```
+
+Kiểm tra nhanh: mở http://localhost:8000, hỏi *"Gói CINE giá bao nhiêu?"*. Có câu trả lời kèm mã nguồn là LLM đã chạy. Nếu mọi câu đều bị chuyển nhân viên với lý do `AI lỗi`, xem [mục 12](#12-lỗi-thường-gặp).
+
+> [!TIP]
+> - **Không có key?** Giữ `LLM_MODE=mock` (file `.env.example`): app vẫn chạy đầy đủ, AI giả lập trả nguyên văn nguồn đầu tiên.
+> - **Ollama:** cài từ [ollama.com](https://ollama.com), chạy `ollama pull qwen2.5:7b`, rồi dùng `ollama.env`. Máy yếu thì tăng `LLM_TIMEOUT`.
+> - **Nhà cung cấp khác** (xAI, Together, Fireworks, vLLM, LM Studio...): chép một file bất kỳ rồi sửa `LLM_BASE_URL` và `LLM_MODEL` theo tài liệu của họ, miễn là có cổng tương thích OpenAI.
+
+> [!NOTE]
+> - Các con số kiểm thử ở [mục 13](#13-kiểm-thử-tự-động-và-test-report) đo với **DeepSeek**. Nhà cung cấp khác chưa được đội chạy bộ test; nên chạy `python -m eval.run_tests --data data/real --compare` sau khi đổi để so sánh.
+> - App yêu cầu model trả JSON. Model nào bọc JSON trong ```` ```json ```` hoặc thêm chữ thừa vẫn được xử lý, nhưng model quá nhỏ có thể trả sai định dạng và câu hỏi sẽ bị chuyển nhân viên.
+> - Tránh model **suy luận** (OpenAI o-series, Gemini có bật thinking...): chúng có thể từ chối `temperature`/`max_tokens` hoặc dùng hết `max_tokens` trước khi viết xong câu trả lời.
+> - Tên model thay đổi theo thời gian. Nếu báo lỗi model không tồn tại, xem danh sách model mới nhất trên trang của nhà cung cấp.
+
 ### Biến môi trường (`.env`)
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `LLM_MODE` | `mock` | `real` gọi DeepSeek; `mock` không gọi mạng, trả nguyên văn nguồn đầu tiên |
-| `LLM_API_KEY` | trống | Key DeepSeek, bắt buộc khi `real` |
-| `LLM_BASE_URL` | `https://api.deepseek.com` | Địa chỉ API kiểu OpenAI |
+| `LLM_MODE` | `mock` | `real` gọi LLM thật theo các biến bên dưới; `mock` không gọi mạng, trả nguyên văn nguồn đầu tiên |
+| `LLM_API_KEY` | trống | Key của nhà cung cấp LLM, bắt buộc khi `real` (Ollama: chữ bất kỳ) |
+| `LLM_BASE_URL` | `https://api.deepseek.com` | Địa chỉ API kiểu OpenAI của nhà cung cấp |
 | `LLM_MODEL` | `deepseek-chat` | Tên model |
+| `LLM_TIMEOUT` | `10` | Số giây chờ mỗi lần gọi AI (thử tối đa 3 lần). Tăng lên khi dùng Ollama hoặc mạng chậm |
 | `DATA_DIR` | `data/mock` | Thư mục chứa các CSV tra cứu |
 | `DB_PATH` | `data/app.db` | File SQLite. Đổi tên file để bắt đầu danh sách trống. Mở nhầm file thì dashboard hiện ít dữ liệu hơn (dữ liệu cũ vẫn còn trong file kia) |
 | `INGEST` | `off` | `on` để nhận câu hỏi từ WebSocket |
@@ -287,7 +349,7 @@ Kết quả (rút gọn; câu chữ do AI viết nên có thể khác đôi chú
 - mỗi `message_id` chỉ trả lời một lần;
 - mất kết nối thì thử lại, giãn dần từ 1 đến 30 giây.
 
-Với `LLM_MODE=real`, mỗi câu cần AI sẽ tốn lượt gọi DeepSeek.
+Với `LLM_MODE=real`, mỗi câu cần AI sẽ tốn một lượt gọi LLM (tính phí theo nhà cung cấp).
 
 ## 7. Hai màn hình và kịch bản demo
 
@@ -362,7 +424,7 @@ Làm trên màn khách hàng; đổi "Thời điểm hỏi" trong phần cài đ
 | 🛡️ **Chống bịa** | Lọc nguồn trước khi AI thấy; kiểm tra mã nguồn và con số sau khi AI viết. Không đạt thì chuyển người. |
 | 💉 **Chống chèn lệnh** | Bình luận và lịch sử đặt trong thẻ riêng, hướng dẫn cho AI nói rõ đó là dữ liệu, không phải lệnh. Đây là biện pháp giảm rủi ro, không phải bảo đảm tuyệt đối. |
 | 🔒 **Dữ liệu cá nhân** | Email và số điện thoại Việt Nam bị che trước khi gửi cho AI. Loại dữ liệu khác chưa được che. |
-| 🐢 **AI lỗi hoặc chậm** | Chờ tối đa 10 giây mỗi lần, thử 3 lần, vẫn lỗi thì chuyển người. AI trả sai định dạng cũng chuyển người. |
+| 🐢 **AI lỗi hoặc chậm** | Chờ tối đa 10 giây mỗi lần (đổi bằng `LLM_TIMEOUT`), thử 3 lần, vẫn lỗi thì chuyển người. AI trả sai định dạng cũng chuyển người. |
 | 💥 **Lỗi bất ngờ trong engine** | Ghi log và chuyển người. |
 | 🔁 **Tắt giữa chừng** | Khi mở lại, câu đã nhận mà chưa trả lời được xử lý tiếp. |
 
@@ -372,7 +434,7 @@ Làm trên màn khách hàng; đổi "Thời điểm hỏi" trong phần cài đ
 .venv\Scripts\python -m pytest
 ```
 
-Hiện có **164 test**. Test không gọi mạng và không cần file của ban tổ chức. Gồm: hộp việc và nháp AI, kiểm tra dữ liệu, kiến thức do admin thêm, thống kê từ khóa, chọn nguồn theo thời điểm, đọc đúng cột của file Excel, luật định tuyến, kiểm tra câu trả lời, thử lại khi AI lỗi, lưu trữ chống trùng, nhận WebSocket, API, tập test và Test Report, trợ lý Hỏi AI.
+Hiện có **179 test** (cộng 2 test bỏ qua khi thiếu dữ liệu thật). Test không gọi mạng và không cần file của ban tổ chức. Gồm: hộp việc và nháp AI, kiểm tra dữ liệu, kiến thức do admin thêm, thống kê từ khóa, chọn nguồn theo thời điểm, đọc đúng cột của file Excel, luật định tuyến, kiểm tra câu trả lời, thử lại khi AI lỗi, lưu trữ chống trùng, nhận WebSocket, API, tập test và Test Report, trợ lý Hỏi AI.
 
 Chạy bộ ca mẫu trong `eval/cases.json` (soạn theo dữ liệu `data/mock`):
 
@@ -392,7 +454,7 @@ app/
 ├── understand.py    Hiểu câu hỏi bằng luật
 ├── knowledge.py     Đọc bảng tra cứu, chọn nguồn theo thời điểm
 ├── respond.py       Gọi AI viết câu trả lời và kiểm tra lại
-├── llm.py           Kết nối DeepSeek và bản giả lập
+├── llm.py           Kết nối LLM (chuẩn OpenAI) và bản giả lập
 ├── store.py         SQLite
 ├── import_xlsx.py   Đổi file Excel thành CSV
 ├── validate.py      Kiểm tra dữ liệu tra cứu
@@ -403,6 +465,7 @@ app/
 ├── config.py        Cấu hình từ .env
 └── static/          Dashboard (customer.html, admin.html)
 data/mock/           Dữ liệu tự soạn để chạy thử
+env-templates/       File .env mẫu cho từng nhà cung cấp LLM
 eval/                Tập test, bộ sinh test, bộ chạy và Test Report, baseline
 reports/             Báo cáo kiểm thử (.md, .csv)
 tests/               Test tự động
@@ -428,7 +491,10 @@ tests/               Test tự động
 | `Không thấy ...films.csv` | `DATA_DIR` trỏ sai, hoặc chưa chạy `app.import_xlsx` |
 | `Thiếu LLM_API_KEY` | Điền key vào `.env`, hoặc đặt `LLM_MODE=mock` |
 | Nút mẫu toàn chuyển nhân viên | Đang dùng `data/mock`; đổi sang `data/real` |
-| Mọi câu cần AI đều `AI lỗi` | Kiểm tra mạng, key và số dư DeepSeek |
+| Mọi câu cần AI đều `AI lỗi` | Kiểm tra mạng, key, số dư tài khoản; `LLM_BASE_URL` và `LLM_MODEL` có khớp nhà cung cấp không |
+| `AI lỗi` với Ollama | Ollama đã chạy chưa (`ollama serve`), đã `ollama pull` model chưa; tăng `LLM_TIMEOUT` |
+| Báo lỗi model không tồn tại | Tên model đã đổi; xem danh sách model trên trang nhà cung cấp và sửa `LLM_MODEL` |
+| Nhiều câu bị chuyển nhân viên vì AI trả sai định dạng | Model quá nhỏ hoặc là model suy luận; đổi sang model lớn hơn trong cùng nhà cung cấp |
 | Cổng 8000 đã dùng | Thêm `--port 8001` |
 | Sửa `.env` không có tác dụng | Khởi động lại app |
 
@@ -470,7 +536,7 @@ Hai ca còn FAIL: **T037** ("Tập đó khi nào chiếu vậy ad?" có phim và
 1. **Nguồn:** mã nguồn bot trích so với `sources_include` của ca test. Trên trang Đánh giá gọi là **Precision@10 và Recall@10**: danh sách xét là các nguồn bot trích (tối đa 10, thực tế thường 1 đến 3), không phải 10 kết quả đầu của bộ tìm kiếm.
 2. **Hành động:** Precision, Recall, F1 từng loại (tự trả lời, hỏi lại, chuyển người, bỏ qua).
 
-Trang cũng chọn được **mô hình AI**: cấu hình đang chạy (DeepSeek thật) hoặc AI giả lập, để so hai cấu hình trên cùng tập test.
+Trang cũng chọn được **mô hình AI**: cấu hình đang chạy (LLM thật trong `.env`) hoặc AI giả lập, để so hai cấu hình trên cùng tập test.
 
 ## 14. Hỏi AI về dữ liệu
 

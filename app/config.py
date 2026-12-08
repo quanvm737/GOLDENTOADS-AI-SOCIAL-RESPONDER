@@ -18,6 +18,7 @@ class Settings:
     llm_base_url: str = _env("LLM_BASE_URL", "https://api.deepseek.com")
     llm_api_key: str = _env("LLM_API_KEY", "")
     llm_model: str = _env("LLM_MODEL", "deepseek-chat")
+    llm_timeout: str = _env("LLM_TIMEOUT", "10")
     data_dir: str = _env("DATA_DIR", "data/mock")
     db_path: str = _env("DB_PATH", "data/app.db")
     ws_url: str = _env("WS_URL", WS_URL)

@@ -63,7 +63,7 @@ class EvalRun(BaseModel):
     testset: str
     group: str | None = None
     compare: bool = True
-    model: Literal["current", "mock"] = "current"      # current: cấu hình đang chạy (DeepSeek nếu LLM_MODE=real); mock: AI giả lập, không gọi mạng
+    model: Literal["current", "mock"] = "current"      # current: cấu hình đang chạy (LLM trong .env nếu LLM_MODE=real); mock: AI giả lập, không gọi mạng
 
 
 class Ask(BaseModel):

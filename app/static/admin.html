@@ -640,7 +640,7 @@ function drawEval(st){
   if(st.state==='error'){$('ev-msg').textContent='';out.replaceChildren(el('p','Lỗi khi chạy: '+st.error,'mute'));return}
   const s=st.summary,pct=Math.round(s.pass_rate*100);
   if(st.meta&&st.meta.testset&&evSets.some(x=>x.name===st.meta.testset)){$('ev-set').value=st.meta.testset;fillGroups()}
-  $('ev-msg').textContent=`Xong lúc ${st.finished_at.slice(11)} · mô hình: ${(st.meta&&st.meta.model)==='mock'?'AI giả lập':'DeepSeek thật'}`;
+  $('ev-msg').textContent=`Xong lúc ${st.finished_at.slice(11)} · mô hình: ${(st.meta&&st.meta.model)==='mock'?'AI giả lập':'AI thật (theo .env)'}`;
   const box=el('div');
   const kpi=el('div','','kpis');
   for(const [n,l] of [[`${s.passed}/${s.total}`,'ca PASS'],[pct+'%','tỷ lệ PASS'],[s.failed,'ca FAIL'],[s.latency_avg_ms+' ms','độ trễ trung bình · p95 '+s.latency_p95_ms+' ms'],[s.llm_calls,'lượt gọi AI']]){const k=el('div','','kpi');k.style.display='block';k.style.padding='14px 18px';const nb=el('b',String(n));nb.style.cssText='display:block;font-size:22px';k.append(nb,el('span',l));kpi.append(k)}
